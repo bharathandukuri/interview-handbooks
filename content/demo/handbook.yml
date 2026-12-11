@@ -1,0 +1,11 @@
+id: demo
+name: Demo Handbook
+tagline: Structured multi-section articles, interactive blocks, and Codeforces-style coding problems
+icon: python
+accent: "#4A90E2"
+accent2: "#FFD43B"
+version: 1
+chapters:
+  - 01-foundations
+  - 02-patterns-and-techniques
+  - 03-coding-problems

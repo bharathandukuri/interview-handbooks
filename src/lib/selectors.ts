@@ -1,15 +1,15 @@
-import type { CardFilterSearch } from "./search-params.ts"
+import type { ArticleFilterSearch } from "./search-params.ts"
 import type {
-  Card,
-  CardStatus,
+  Article,
+  ArticleStatus,
   Difficulty,
   HandbookBundle,
-  RelatedCardInfo,
+  RelatedArticleInfo,
 } from "./types.ts"
 
 export interface ProgressCounts {
   total: number
-  known: number
+  completed: number
   revisit: number
   untouched: number
   percent: number
@@ -21,20 +21,20 @@ const DIFFICULTY_RANK: Record<Difficulty, number> = {
   hard: 2,
 }
 
-export function getCardsForChapter(
+export function getArticlesForChapter(
   bundle: HandbookBundle,
   chapterSlug: string
-): Card[] {
-  return bundle.cards
-    .filter((card) => card.chapter === chapterSlug)
+): Article[] {
+  return bundle.articles
+    .filter((article) => article.chapter === chapterSlug)
     .sort((a, b) => a.order - b.order)
 }
 
-export function getOrderedCards(bundle: HandbookBundle): Card[] {
+export function getOrderedArticles(bundle: HandbookBundle): Article[] {
   const chapterOrder = new Map(
     bundle.handbook.chapters.map((ch, idx) => [ch.slug, idx])
   )
-  return [...bundle.cards].sort((a, b) => {
+  return [...bundle.articles].sort((a, b) => {
     const ca = chapterOrder.get(a.chapter) ?? Number.MAX_SAFE_INTEGER
     const cb = chapterOrder.get(b.chapter) ?? Number.MAX_SAFE_INTEGER
     if (ca !== cb) return ca - cb
@@ -43,39 +43,48 @@ export function getOrderedCards(bundle: HandbookBundle): Card[] {
 }
 
 export function getProgressCounts(
-  cards: Card[],
-  statusMap: Record<string, CardStatus>
+  articles: Article[],
+  statusMap: Record<string, ArticleStatus>
 ): ProgressCounts {
-  let known = 0
+  let completed = 0
   let revisit = 0
-  for (const card of cards) {
-    const s = statusMap[card.id]
-    if (s === "known") known += 1
+  for (const article of articles) {
+    const s = statusMap[article.id]
+    if (s === "completed") completed += 1
     else if (s === "revisit") revisit += 1
   }
-  const total = cards.length
-  const untouched = Math.max(0, total - known - revisit)
-  const percent = total > 0 ? Math.round((known / total) * 100) : 0
-  return { total, known, revisit, untouched, percent }
+  const total = articles.length
+  const untouched = Math.max(0, total - completed - revisit)
+  const percent = total > 0 ? Math.round((completed / total) * 100) : 0
+  return { total, completed, revisit, untouched, percent }
 }
 
-export function getRelatedCardsInfo(
-  card: Card,
-  allCards: Card[]
-): RelatedCardInfo[] {
-  const byId = new Map(allCards.map((c) => [c.id, c]))
-  return card.related.map((id) => ({
-    id,
-    title: byId.get(id)?.title ?? id.split(".").pop()?.replace(/-/g, " ") ?? id,
-  }))
+export function getRelatedArticlesInfo(
+  article: Article,
+  allArticles: Article[]
+): RelatedArticleInfo[] {
+  const byId = new Map(allArticles.map((a) => [a.id, a]))
+  return article.related.map((id) => {
+    const found = byId.get(id)
+    return {
+      id,
+      title: found?.title ?? id.split(".").pop()?.replace(/-/g, " ") ?? id,
+      kind: found?.kind ?? "article",
+    }
+  })
 }
 
-export function getAdjacentCards(
+export function getAdjacentArticles(
   bundle: HandbookBundle,
-  cardId: string
-): { prev: Card | null; next: Card | null; index: number; total: number } {
-  const ordered = getOrderedCards(bundle)
-  const idx = ordered.findIndex((c) => c.id === cardId)
+  articleId: string
+): {
+  prev: Article | null
+  next: Article | null
+  index: number
+  total: number
+} {
+  const ordered = getOrderedArticles(bundle)
+  const idx = ordered.findIndex((a) => a.id === articleId)
   if (idx === -1) {
     return { prev: null, next: null, index: -1, total: ordered.length }
   }
@@ -87,40 +96,40 @@ export function getAdjacentCards(
   }
 }
 
-export function getNextUnseenCard(
+export function getNextUnseenArticle(
   bundle: HandbookBundle,
-  currentCardId: string,
-  statusMap: Record<string, CardStatus>
-): Card | null {
-  const ordered = getOrderedCards(bundle)
+  currentArticleId: string,
+  statusMap: Record<string, ArticleStatus>
+): Article | null {
+  const ordered = getOrderedArticles(bundle)
   if (ordered.length <= 1) return null
-  const startIdx = ordered.findIndex((c) => c.id === currentCardId)
+  const startIdx = ordered.findIndex((a) => a.id === currentArticleId)
   const baseIdx = startIdx === -1 ? 0 : startIdx
 
   for (let offset = 1; offset < ordered.length; offset++) {
     const candidate = ordered[(baseIdx + offset) % ordered.length]
-    if (statusMap[candidate.id] !== "known") {
+    if (statusMap[candidate.id] !== "completed") {
       return candidate
     }
   }
   return null
 }
 
-export function getChapterTags(cards: Card[]): string[] {
+export function getChapterTags(articles: Article[]): string[] {
   const unique = new Set<string>()
-  for (const card of cards) {
-    for (const tag of card.tags) {
+  for (const article of articles) {
+    for (const tag of article.tags) {
       unique.add(tag)
     }
   }
   return Array.from(unique).sort((a, b) => a.localeCompare(b))
 }
 
-export function filterCards(
-  cards: Card[],
-  filters: CardFilterSearch,
-  statusMap: Record<string, CardStatus>
-): Card[] {
+export function filterArticles(
+  articles: Article[],
+  filters: ArticleFilterSearch,
+  statusMap: Record<string, ArticleStatus>
+): Article[] {
   const selectedTags = filters.tag
     ? filters.tag
         .split(",")
@@ -128,31 +137,35 @@ export function filterCards(
         .filter(Boolean)
     : []
 
-  const filtered = cards.filter((card) => {
-    if (filters.difficulty && card.difficulty !== filters.difficulty) {
+  const filtered = articles.filter((article) => {
+    if (filters.difficulty && article.difficulty !== filters.difficulty) {
       return false
     }
-    if (filters.type && filters.type !== "all" && card.type !== filters.type) {
+    if (
+      filters.kind &&
+      filters.kind !== "all" &&
+      article.kind !== filters.kind
+    ) {
       return false
     }
     if (
       selectedTags.length > 0 &&
-      !selectedTags.some((tag) => card.tags.includes(tag))
+      !selectedTags.some((tag) => article.tags.includes(tag))
     ) {
       return false
     }
-    if (filters.mostAsked && !card.mostAsked) {
+    if (filters.mostAsked && !article.mostAsked) {
       return false
     }
     if (filters.status && filters.status !== "all") {
-      const cardStatus = statusMap[card.id]
-      if (filters.status === "untouched" && cardStatus !== undefined) {
+      const articleStatus = statusMap[article.id]
+      if (filters.status === "untouched" && articleStatus !== undefined) {
         return false
       }
-      if (filters.status === "known" && cardStatus !== "known") {
+      if (filters.status === "completed" && articleStatus !== "completed") {
         return false
       }
-      if (filters.status === "revisit" && cardStatus !== "revisit") {
+      if (filters.status === "revisit" && articleStatus !== "revisit") {
         return false
       }
     }

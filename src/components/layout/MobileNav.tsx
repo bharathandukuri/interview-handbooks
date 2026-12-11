@@ -24,7 +24,7 @@ export function MobileNav({
     activePath === hbBasePath || activePath === `${hbBasePath}/`
   const isChaptersActive =
     activePath.includes(`${hbBasePath}/c/`) ||
-    activePath.includes(`${hbBasePath}/t/`)
+    activePath.includes(`${hbBasePath}/a/`)
   const isRevisionActive = activePath.startsWith(`${hbBasePath}/revision`)
   const isProgressActive = activePath.startsWith(`${hbBasePath}/progress`)
 

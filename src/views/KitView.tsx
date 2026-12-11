@@ -2,9 +2,10 @@ import { useState } from "react"
 import { useFormatForDisplay } from "@tanstack/react-hotkeys"
 import { Link } from "@tanstack/react-router"
 import { ArrowLeft, Check, Flame, Search, Sparkles } from "lucide-react"
-import { toast } from "sonner"
 import { useCommandPalette } from "@/app/providers"
-import { CardRenderer } from "@/components/cards/CardRenderer"
+import { BlockRenderer } from "@/components/article/BlockRenderer"
+import { ProblemHeader } from "@/components/article/ProblemHeader"
+import { SectionRenderer } from "@/components/article/SectionRenderer"
 import { CodeBlock } from "@/components/features/CodeBlock"
 import { MermaidDiagram } from "@/components/features/MermaidDiagram"
 import { RichContent } from "@/components/features/RichContent"
@@ -36,7 +37,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { appHotkeys } from "@/lib/keyboard"
-import type { CardStatus } from "@/lib/types"
+import type { ArticleStatus } from "@/lib/types"
 import {
   applyHandbookAccent,
   getContrastForeground,
@@ -46,7 +47,7 @@ import {
   useSettingsStore,
   type FontScaleSetting,
 } from "@/store/useSettingsStore"
-import { KIT_SAMPLE_CARDS } from "@/views/kitFixtures"
+import { KIT_SAMPLE_BLOCKS, KIT_SAMPLE_PROBLEM } from "@/views/kitFixtures"
 
 interface TokenRow {
   token: string
@@ -150,14 +151,12 @@ export function KitView() {
   const [previewAccent, setPreviewAccent] = useState<string>("#4A90E2")
   const [difficultyFilter, setDifficultyFilter] = useState<string[]>(["easy"])
   const [standaloneStatus, setStandaloneStatus] = useState<
-    CardStatus | undefined
-  >("known")
-  const [cardStatuses, setCardStatuses] = useState<
-    Record<string, CardStatus | undefined>
-  >({})
-  const [cardBookmarks, setCardBookmarks] = useState<Record<string, boolean>>(
-    {}
+    ArticleStatus | undefined
+  >("completed")
+  const [problemStatus, setProblemStatus] = useState<ArticleStatus | undefined>(
+    undefined
   )
+  const [problemBookmarked, setProblemBookmarked] = useState(false)
   const formatForDisplay = useFormatForDisplay()
   const { openPalette } = useCommandPalette()
 
@@ -789,51 +788,45 @@ export function KitView() {
 
         <Separator />
 
-        {/* M2 Interactive Card Showcase (All 6 card types + variants) */}
-        <section aria-labelledby="kit-cards" className="space-y-6">
+        {/* Interactive Article Blocks & Codeforces Problem Showcase */}
+        <section aria-labelledby="kit-blocks" className="space-y-6">
           <div>
-            <h2 id="kit-cards" className="text-xl font-semibold tracking-tight">
-              All 6 Interactive Card Components
+            <h2
+              id="kit-blocks"
+              className="text-xl font-semibold tracking-tight"
+            >
+              Article Blocks &amp; Codeforces-Style Problem Format
             </h2>
             <p className="text-sm text-muted-foreground">
-              Tab into any card and press <Kbd>Space</Kbd> to reveal,{" "}
-              <Kbd>K</Kbd> for Known, or <Kbd>R</Kbd> for Revisit.
+              Composable section blocks (prose, code + output, compare,
+              trap-fix, predict, Q&amp;A) and structured problem specs.
             </p>
           </div>
 
           <div className="mx-auto max-w-[var(--reading-max-width)] space-y-6">
-            {KIT_SAMPLE_CARDS.map((card) => (
-              <CardRenderer
-                key={card.id}
-                card={card}
-                status={cardStatuses[card.id]}
-                bookmarked={Boolean(cardBookmarks[card.id])}
-                onStatusChange={(next) =>
-                  setCardStatuses((prev) => ({ ...prev, [card.id]: next }))
-                }
-                onToggleBookmark={() =>
-                  setCardBookmarks((prev) => ({
-                    ...prev,
-                    [card.id]: !prev[card.id],
-                  }))
-                }
-                onSelectRelated={(id) =>
-                  toast.info(`Selected related card: ${id}`)
-                }
-                diagramSlot={
-                  card.type === "concept" ? (
-                    <MermaidDiagram
-                      title="Sliding Window Flow"
-                      className="my-0"
-                      code={`flowchart LR
-  L["left pointer"] --> W["Valid window?"]
-  W -->|Yes| R["Expand right"]
-  W -->|No| S["Shrink left"]`}
-                    />
-                  ) : undefined
-                }
-              />
+            {KIT_SAMPLE_BLOCKS.map((block) => (
+              <BlockRenderer key={block.id} block={block} />
             ))}
+
+            <Separator />
+
+            <div className="space-y-6">
+              <ProblemHeader
+                article={KIT_SAMPLE_PROBLEM}
+                status={problemStatus}
+                bookmarked={problemBookmarked}
+                onStatusChange={setProblemStatus}
+                onToggleBookmark={() => setProblemBookmarked((v) => !v)}
+              />
+              {KIT_SAMPLE_PROBLEM.sections.map((section, idx) => (
+                <SectionRenderer
+                  key={section.id}
+                  section={section}
+                  index={idx}
+                  articleKind="problem"
+                />
+              ))}
+            </div>
           </div>
         </section>
       </main>

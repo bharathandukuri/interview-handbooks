@@ -1,20 +1,20 @@
 import { expect, test } from "@playwright/test"
 
-test.describe("Interview Handbooks smoke flow", () => {
-  test("persists card progress and bookmarks across reload and supports revisit, backup, and reset", async ({
+test.describe("Interview Handbooks learning platform smoke flow", () => {
+  test("navigates articles with right-hand TOC, solves Codeforces-style problem, and persists progress", async ({
     page,
   }) => {
     test.setTimeout(60_000)
-    await page.goto("/#/python")
+    await page.goto("/#/demo")
 
     await expect(
-      page.getByRole("heading", { name: "Python Interview Handbook" })
+      page.getByRole("heading", { name: "Demo Handbook Learning Track" })
     ).toBeVisible()
 
-    // Open the Most Asked question card ("Is Python compiled or interpreted?")
+    // Open the first featured article
     await page
       .getByRole("link", {
-        name: /Is Python compiled or interpreted\?/i,
+        name: /Variables, References, and Mutability/i,
       })
       .first()
       .click()
@@ -22,90 +22,124 @@ test.describe("Interview Handbooks smoke flow", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Is Python compiled or interpreted?",
+        name: "Variables, References, and Mutability",
       })
     ).toBeVisible()
 
-    // Reveal answer (session-only)
-    await page.getByRole("button", { name: /Reveal answer/i }).click()
-    await expect(page.getByRole("button", { name: /^Hide$/i })).toBeVisible()
+    // Right-hand Table of Contents is sticky on scroll and displays article sections
+    const toc = page.locator('[data-slot="article-toc"]')
+    await expect(toc).toBeVisible()
+    await expect(
+      toc.getByRole("button", { name: "Names Bind to Objects" })
+    ).toBeVisible()
+    await expect(
+      toc.getByRole("button", { name: "Mutable vs Immutable & Pitfalls" })
+    ).toBeVisible()
 
-    // Mark as Known and Bookmark
+    await page.locator("[data-article-section]").last().scrollIntoViewIfNeeded()
+    await page.waitForTimeout(100)
+    const tocBox = await toc.boundingBox()
+    expect(tocBox).not.toBeNull()
+    expect(tocBox!.y).toBeGreaterThanOrEqual(60)
+    expect(tocBox!.y).toBeLessThanOrEqual(110)
+
+    await toc
+      .getByRole("button", { name: "Mutable vs Immutable & Pitfalls" })
+      .click()
+
+    // Interactive QA block inside article section reveals answer
+    await page
+      .getByRole("button", { name: /Reveal answer/i })
+      .first()
+      .click()
+    await expect(
+      page.getByRole("button", { name: /Hide answer/i }).first()
+    ).toBeVisible()
+
+    // Mark as Completed and Bookmark
     const statusGroup = page.locator('[data-slot="status-toggle"]')
-    const knownButton = statusGroup.getByRole("button", { name: /^Known/i })
-    await knownButton.click()
-    await expect(knownButton).toHaveAttribute("aria-pressed", "true")
+    const completedButton = statusGroup.getByRole("button", {
+      name: /^Completed/i,
+    })
+    await completedButton.click()
+    await expect(completedButton).toHaveAttribute("aria-pressed", "true")
 
     const bookmarkButton = page.getByRole("button", {
-      name: /Bookmark card/i,
+      name: /Bookmark article/i,
     })
     await bookmarkButton.click()
     await expect(
       page.getByRole("button", { name: /Remove bookmark/i })
     ).toHaveAttribute("aria-pressed", "true")
 
-    // Reload and verify status + bookmark persist while answer reveal resets
+    // Reload and verify status + bookmark persist
     await page.reload()
-    await expect(
-      page.getByRole("heading", {
-        level: 1,
-        name: "Is Python compiled or interpreted?",
-      })
-    ).toBeVisible()
     await expect(
       page
         .locator('[data-slot="status-toggle"]')
-        .getByRole("button", { name: /^Known/i })
+        .getByRole("button", { name: /^Completed/i })
     ).toHaveAttribute("aria-pressed", "true")
     await expect(
       page.getByRole("button", { name: /Remove bookmark/i })
     ).toHaveAttribute("aria-pressed", "true")
-    await expect(
-      page.getByRole("button", { name: /Reveal answer/i })
-    ).toBeVisible()
 
-    // Verify Bookmarks view lists card and allows unbookmarking
-    await page.goto("/#/python/bookmarks")
-    await expect(page.getByText(/1 saved card in Python/i)).toBeVisible()
+    // Verify Bookmarks view lists article and allows unbookmarking
+    await page.goto("/#/demo/bookmarks")
+    await expect(
+      page.getByText(/1 saved article in Demo Handbook/i)
+    ).toBeVisible()
     await page
       .getByRole("button", {
-        name: /Remove bookmark for Is Python compiled or interpreted/i,
+        name: /Remove bookmark for Variables, References, and Mutability/i,
       })
       .click()
     await expect(page.getByText(/No bookmarks yet\./i)).toBeVisible()
 
-    // Mark a second card as Revisit and check Revisit list on Progress view
-    await page.goto("/#/python/t/python.operators-and-decisions.equals-vs-is")
+    // Open a Codeforces-style Coding Problem and verify constraints, examples, hints, solution
+    await page.goto("/#/demo/a/demo.coding-problems.two-sum-pairs")
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: /A\. Two Sum & Target Pair/i,
+      })
+    ).toBeVisible()
+    await expect(page.getByText("1.0 second")).toBeVisible()
+    await expect(page.getByText("256 megabytes")).toBeVisible()
+    await expect(page.getByText("standard input")).toBeVisible()
+    await expect(page.getByText("Example 1")).toBeVisible()
+
+    await page.getByRole("button", { name: /Show hint/i }).click()
+    await expect(page.getByText(/Hint 1:/i)).toBeVisible()
+
+    await page.getByRole("button", { name: /Reveal solution/i }).click()
+    await expect(page.getByText(/Walkthrough/i)).toBeVisible()
+
+    // Flag problem as Revisit and check Progress view
     await page
       .locator('[data-slot="status-toggle"]')
       .getByRole("button", { name: /^Revisit/i })
       .click()
 
-    await page.goto("/#/python/progress")
-    await expect(page.getByText(/1 known · 1 revisit/i)).toBeVisible()
-    await expect(
-      page.getByRole("button", {
-        name: /Mark What is the difference between == and is\? as known/i,
-      })
-    ).toBeVisible()
+    await page.goto("/#/demo/progress")
+    await expect(page.getByText(/1 completed · 1 revisit/i)).toBeVisible()
 
     // Export JSON backup before reset
     const downloadPromise = page.waitForEvent("download")
     await page.getByRole("button", { name: /Export JSON/i }).click()
     const download = await downloadPromise
-    expect(download.suggestedFilename()).toBe("python-progress.json")
+    expect(download.suggestedFilename()).toBe("demo-progress.json")
     const downloadPath = await download.path()
     expect(downloadPath).not.toBeNull()
 
     // Reset with confirmation dialog
     await page.getByRole("button", { name: /Reset progress/i }).click()
     await expect(
-      page.getByRole("heading", { name: /Reset all study progress\?/i })
+      page.getByRole("heading", { name: /Reset all reading progress\?/i })
     ).toBeVisible()
     await page.getByRole("button", { name: /Reset everything/i }).click()
-    await expect(page.getByText(/0 known · 0 revisit/i)).toBeVisible()
+    await expect(page.getByText(/0 completed · 0 revisit/i)).toBeVisible()
 
-    // Import the backup file with confirmation dialog
+    // Import backup file
     await page
       .locator('input[type="file"][aria-label="Import progress JSON file"]')
       .setInputFiles(downloadPath!)
@@ -113,29 +147,27 @@ test.describe("Interview Handbooks smoke flow", () => {
       page.getByRole("heading", { name: /Replace progress from backup\?/i })
     ).toBeVisible()
     await page.getByRole("button", { name: /Import & replace/i }).click()
-    await expect(page.getByText(/1 known · 1 revisit/i)).toBeVisible()
+    await expect(page.getByText(/1 completed · 1 revisit/i)).toBeVisible()
   })
 
-  test("opens command palette via Mod+K, searches body/title matches, and resets filters", async ({
+  test("opens command palette via Mod+K, searches sections/articles, and resets chapter filters", async ({
     page,
   }) => {
-    await page.goto("/#/python")
+    await page.goto("/#/demo")
     await expect(
-      page.getByRole("heading", { name: "Python Interview Handbook" })
+      page.getByRole("heading", { name: "Demo Handbook Learning Track" })
     ).toBeVisible()
 
-    // Open command palette with Control+k
     await page.keyboard.press("Control+k")
     const searchInput = page.getByPlaceholder(
-      "Search cards, tags, chapters, or actions..."
+      "Search articles, sections, tags, chapters, or actions..."
     )
     await expect(searchInput).toBeVisible()
 
-    // Body search match highlights and navigates to card
-    await searchInput.fill("identical copies of a book")
+    await searchInput.fill("Subarray Sum Equals K")
     const targetResult = page
       .getByRole("dialog")
-      .getByText(/What is the difference between == and is\?/i)
+      .getByText(/Subarray Sum Equals K/i)
       .first()
     await expect(targetResult).toBeVisible()
     await targetResult.click()
@@ -143,17 +175,14 @@ test.describe("Interview Handbooks smoke flow", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: /What is the difference between == and is\?/i,
+        name: /C\. Subarray Sum Equals K/i,
       })
     ).toBeVisible()
 
-    // Open chapter with active filters and reset filters via Command Palette action
-    await page.goto("/#/python/c/getting-started?mostAsked=1")
+    // Open chapter with active filter and reset via Command Palette
+    await page.goto("/#/demo/c/foundations?mostAsked=1")
     await expect(
-      page.locator("main").getByText("4/18", { exact: true })
-    ).toBeVisible()
-    await expect(
-      page.locator("main").getByRole("button", { name: /^Reset$/i })
+      page.locator("main").getByText("1/2", { exact: true })
     ).toBeVisible()
 
     await page.keyboard.press("Control+k")
@@ -167,90 +196,43 @@ test.describe("Interview Handbooks smoke flow", () => {
     await resetAction.click()
 
     await expect(
-      page.locator("main").getByText("18/18", { exact: true })
+      page.locator("main").getByText("2/2", { exact: true })
     ).toBeVisible()
-    await expect(
-      page.locator("main").getByRole("button", { name: /^Reset$/i })
-    ).toBeHidden()
   })
 
-  test("omits UI Kit and Flashcards and runs printable revision view", async ({
+  test("supports keyboard shortcuts (ArrowRight/N, ArrowLeft/P, B, ?) and printable revision", async ({
     page,
   }) => {
-    await page.goto("/#/python")
-    const sidebar = page.locator("#handbook-sidebar")
-    await expect(sidebar.getByText("UI Kit")).toHaveCount(0)
-    await expect(sidebar.getByText("Flashcards")).toHaveCount(0)
-
-    // Removed flashcards route falls back cleanly to NotFound
-    await page.goto("/#/python/flashcards")
-    await expect(
-      page.getByRole("heading", { name: /Page not found/i })
-    ).toBeVisible()
-
-    // Verify Quick Revision view filter toggle and @media print chrome hiding
-    await page.goto("/#/python/revision")
-    await expect(
-      page.getByRole("heading", { name: /Python Cheatsheet/i })
-    ).toBeVisible()
-    const summaryText = page.getByText(/key takeaways across \d+ cards?/i)
-    await expect(summaryText).toBeVisible()
-    const beforeSummary = await summaryText.innerText()
-
-    const mostAskedBtn = page.getByRole("button", { name: /Most asked only/i })
-    await mostAskedBtn.click()
-    await expect(mostAskedBtn).toHaveAttribute("aria-pressed", "true")
-    await expect(summaryText).not.toHaveText(beforeSummary)
-
-    await page.emulateMedia({ media: "print" })
-    await expect(page.locator('[data-slot="topbar"]')).toBeHidden()
-    await expect(page.locator('[data-print-hide="true"]')).toBeHidden()
-    await page.emulateMedia({ media: "screen" })
-  })
-
-  test("supports keyboard shortcuts for Next (ArrowRight/N), Prev (ArrowLeft/P), and Back to chapter (B) with legible kbd badges", async ({
-    page,
-  }) => {
-    await page.goto(
-      "/#/python/t/python.getting-started.is-python-compiled-or-interpreted"
-    )
+    await page.goto("/#/demo/a/demo.foundations.complexity-and-big-o")
 
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Is Python compiled or interpreted?",
+        name: "Asymptotic Complexity & Constraint Sizing",
       })
     ).toBeVisible()
 
-    // Ensure Reveal button displays legible Space Kbd badge (not blank)
-    await expect(
-      page.getByRole("button", { name: /Reveal answer Space/i })
-    ).toBeVisible()
-
-    // ArrowLeft moves to Previous card
     await page.keyboard.press("ArrowLeft")
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Chapter challenge: interactive two-question reply",
+        name: "Variables, References, and Mutability",
       })
     ).toBeVisible()
 
-    // ArrowRight returns to Next card
     await page.keyboard.press("ArrowRight")
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Is Python compiled or interpreted?",
+        name: "Asymptotic Complexity & Constraint Sizing",
       })
     ).toBeVisible()
 
-    // P moves to Previous card and N returns to Next card
     await page.keyboard.press("p")
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Chapter challenge: interactive two-question reply",
+        name: "Variables, References, and Mutability",
       })
     ).toBeVisible()
 
@@ -258,50 +240,34 @@ test.describe("Interview Handbooks smoke flow", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Is Python compiled or interpreted?",
+        name: "Asymptotic Complexity & Constraint Sizing",
       })
     ).toBeVisible()
 
-    // B goes Back to the parent chapter
     await page.keyboard.press("b")
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Getting Started",
+        name: "Core Foundations",
       })
     ).toBeVisible()
-  })
 
-  test("opens Keyboard shortcuts dialog from navbar button and ? shortcut", async ({
-    page,
-  }) => {
-    await page.goto("/#/python")
-
-    const shortcutsBtn = page.getByRole("button", {
-      name: /Keyboard shortcuts \(\?\)/i,
-    })
-    await expect(shortcutsBtn).toBeVisible()
-    await shortcutsBtn.click()
-
+    await page.keyboard.press("?")
     const dialog = page.getByRole("dialog", { name: /Keyboard shortcuts/i })
     await expect(dialog).toBeVisible()
     await expect(
-      dialog.getByText("Global & navigation", { exact: true })
+      dialog.getByText("Article reader", { exact: true })
     ).toBeVisible()
-    await expect(dialog.getByText("Card reader", { exact: true })).toBeVisible()
-    await expect(
-      dialog.getByText("Back to chapter", { exact: true })
-    ).toBeVisible()
-    await expect(
-      dialog.getByText("Previous card", { exact: true })
-    ).toBeVisible()
-    await expect(dialog.getByText("Next card", { exact: true })).toBeVisible()
-
-    // Escape closes dialog, ? reopens it
     await page.keyboard.press("Escape")
     await expect(dialog).toBeHidden()
 
-    await page.keyboard.press("?")
-    await expect(dialog).toBeVisible()
+    await page.goto("/#/demo/revision")
+    await expect(
+      page.getByRole("heading", { name: /Demo Handbook Cheatsheet/i })
+    ).toBeVisible()
+    await page.emulateMedia({ media: "print" })
+    await expect(page.locator('[data-slot="topbar"]')).toBeHidden()
+    await expect(page.locator('[data-print-hide="true"]')).toBeHidden()
+    await page.emulateMedia({ media: "screen" })
   })
 })

@@ -16,8 +16,8 @@ import { Route as HbIndexRouteImport } from './routes/$hb/index'
 import { Route as HbBookmarksRouteImport } from './routes/$hb/bookmarks'
 import { Route as HbProgressRouteImport } from './routes/$hb/progress'
 import { Route as HbRevisionRouteImport } from './routes/$hb/revision'
+import { Route as HbAArticleIdRouteImport } from './routes/$hb/a.$articleId'
 import { Route as HbCChapterRouteImport } from './routes/$hb/c.$chapter'
-import { Route as HbTCardIdRouteImport } from './routes/$hb/t.$cardId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -54,14 +54,14 @@ const HbRevisionRoute = HbRevisionRouteImport.update({
   path: '/revision',
   getParentRoute: () => HbRoute,
 } as any)
+const HbAArticleIdRoute = HbAArticleIdRouteImport.update({
+  id: '/a/$articleId',
+  path: '/a/$articleId',
+  getParentRoute: () => HbRoute,
+} as any)
 const HbCChapterRoute = HbCChapterRouteImport.update({
   id: '/c/$chapter',
   path: '/c/$chapter',
-  getParentRoute: () => HbRoute,
-} as any)
-const HbTCardIdRoute = HbTCardIdRouteImport.update({
-  id: '/t/$cardId',
-  path: '/t/$cardId',
   getParentRoute: () => HbRoute,
 } as any)
 
@@ -73,8 +73,8 @@ export interface FileRoutesByFullPath {
   '/$hb/progress': typeof HbProgressRoute
   '/$hb/revision': typeof HbRevisionRoute
   '/$hb/': typeof HbIndexRoute
+  '/$hb/a/$articleId': typeof HbAArticleIdRoute
   '/$hb/c/$chapter': typeof HbCChapterRoute
-  '/$hb/t/$cardId': typeof HbTCardIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -83,8 +83,8 @@ export interface FileRoutesByTo {
   '/$hb/progress': typeof HbProgressRoute
   '/$hb/revision': typeof HbRevisionRoute
   '/$hb': typeof HbIndexRoute
+  '/$hb/a/$articleId': typeof HbAArticleIdRoute
   '/$hb/c/$chapter': typeof HbCChapterRoute
-  '/$hb/t/$cardId': typeof HbTCardIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -95,8 +95,8 @@ export interface FileRoutesById {
   '/$hb/progress': typeof HbProgressRoute
   '/$hb/revision': typeof HbRevisionRoute
   '/$hb/': typeof HbIndexRoute
+  '/$hb/a/$articleId': typeof HbAArticleIdRoute
   '/$hb/c/$chapter': typeof HbCChapterRoute
-  '/$hb/t/$cardId': typeof HbTCardIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -108,8 +108,8 @@ export interface FileRouteTypes {
     | '/$hb/progress'
     | '/$hb/revision'
     | '/$hb/'
+    | '/$hb/a/$articleId'
     | '/$hb/c/$chapter'
-    | '/$hb/t/$cardId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -118,8 +118,8 @@ export interface FileRouteTypes {
     | '/$hb/progress'
     | '/$hb/revision'
     | '/$hb'
+    | '/$hb/a/$articleId'
     | '/$hb/c/$chapter'
-    | '/$hb/t/$cardId'
   id:
     | '__root__'
     | '/'
@@ -129,8 +129,8 @@ export interface FileRouteTypes {
     | '/$hb/progress'
     | '/$hb/revision'
     | '/$hb/'
+    | '/$hb/a/$articleId'
     | '/$hb/c/$chapter'
-    | '/$hb/t/$cardId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -190,18 +190,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HbRevisionRouteImport
       parentRoute: typeof HbRoute
     }
+    '/$hb/a/$articleId': {
+      id: '/$hb/a/$articleId'
+      path: '/a/$articleId'
+      fullPath: '/$hb/a/$articleId'
+      preLoaderRoute: typeof HbAArticleIdRouteImport
+      parentRoute: typeof HbRoute
+    }
     '/$hb/c/$chapter': {
       id: '/$hb/c/$chapter'
       path: '/c/$chapter'
       fullPath: '/$hb/c/$chapter'
       preLoaderRoute: typeof HbCChapterRouteImport
-      parentRoute: typeof HbRoute
-    }
-    '/$hb/t/$cardId': {
-      id: '/$hb/t/$cardId'
-      path: '/t/$cardId'
-      fullPath: '/$hb/t/$cardId'
-      preLoaderRoute: typeof HbTCardIdRouteImport
       parentRoute: typeof HbRoute
     }
   }
@@ -212,8 +212,8 @@ interface HbRouteChildren {
   HbProgressRoute: typeof HbProgressRoute
   HbRevisionRoute: typeof HbRevisionRoute
   HbIndexRoute: typeof HbIndexRoute
+  HbAArticleIdRoute: typeof HbAArticleIdRoute
   HbCChapterRoute: typeof HbCChapterRoute
-  HbTCardIdRoute: typeof HbTCardIdRoute
 }
 
 const HbRouteChildren: HbRouteChildren = {
@@ -221,8 +221,8 @@ const HbRouteChildren: HbRouteChildren = {
   HbProgressRoute: HbProgressRoute,
   HbRevisionRoute: HbRevisionRoute,
   HbIndexRoute: HbIndexRoute,
+  HbAArticleIdRoute: HbAArticleIdRoute,
   HbCChapterRoute: HbCChapterRoute,
-  HbTCardIdRoute: HbTCardIdRoute,
 }
 
 const HbRouteWithChildren = HbRoute._addFileChildren(HbRouteChildren)

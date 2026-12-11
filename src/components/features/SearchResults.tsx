@@ -1,51 +1,41 @@
-import {
-  AlertTriangle,
-  Code2,
-  Columns2,
-  Eye,
-  HelpCircle,
-  Lightbulb,
-} from "lucide-react"
+import { Code2, FileText } from "lucide-react"
 import { HighlightedText } from "@/components/features/HighlightedText"
 import { Badge } from "@/components/ui/badge"
 import { CommandGroup, CommandItem } from "@/components/ui/command"
 import type { SearchMatchResult } from "@/lib/search"
-import type { CardType, SearchEntry } from "@/lib/types"
+import type { ArticleKind, SearchEntry } from "@/lib/types"
 
-export type SearchCardEntry = SearchEntry & {
+export type SearchArticleEntry = SearchEntry & {
   handbookId: string
   handbookName: string
 }
 
 interface SearchResultsProps {
-  results: SearchMatchResult<SearchCardEntry>[]
-  onSelect: (entry: SearchCardEntry) => void
+  results: SearchMatchResult<SearchArticleEntry>[]
+  onSelect: (entry: SearchArticleEntry) => void
   mode?: "command" | "list"
   heading?: string
 }
 
-const CARD_TYPE_ICONS: Record<CardType, typeof HelpCircle> = {
-  question: HelpCircle,
-  concept: Lightbulb,
-  predict: Eye,
-  compare: Columns2,
-  pitfall: AlertTriangle,
+const ARTICLE_KIND_ICONS: Record<ArticleKind, typeof FileText> = {
+  article: FileText,
   problem: Code2,
 }
 
 function ResultRowBody({
   result,
 }: {
-  result: SearchMatchResult<SearchCardEntry>
+  result: SearchMatchResult<SearchArticleEntry>
 }) {
   const {
-    item: card,
+    item: article,
     titleSegments,
     chapterSegments,
     matchedTags,
+    matchedSection,
     bodySnippet,
   } = result
-  const Icon = CARD_TYPE_ICONS[card.type]
+  const Icon = ARTICLE_KIND_ICONS[article.kind]
 
   return (
     <>
@@ -60,12 +50,17 @@ function ResultRowBody({
             <HighlightedText segments={chapterSegments} />
           </span>
           <Badge variant="outline" className="shrink-0 text-[10px] capitalize">
-            {card.difficulty}
+            {article.difficulty}
           </Badge>
         </div>
 
-        {(bodySnippet || matchedTags.length > 0) && (
+        {(matchedSection || bodySnippet || matchedTags.length > 0) && (
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            {matchedSection && (
+              <span className="rounded border border-border bg-surface-2 px-1.5 py-0.5 text-[10px]">
+                § <HighlightedText segments={matchedSection} />
+              </span>
+            )}
             {matchedTags.slice(0, 2).map((tag) => (
               <span
                 key={tag.tag}
@@ -93,7 +88,7 @@ export function SearchResults({
   results,
   onSelect,
   mode = "command",
-  heading = "Cards",
+  heading = "Articles",
 }: SearchResultsProps) {
   if (results.length === 0) return null
 

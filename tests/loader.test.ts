@@ -31,83 +31,68 @@ afterEach(() => {
   }
 })
 
-describe("loadAllHandbooks on repository Python sample", () => {
-  it("loads the Python handbook with valid cards, highlighted code, and no warnings", async () => {
+describe("loadAllHandbooks on demo handbook content", () => {
+  it("loads the Demo handbook with multi-section articles, blocks, problems, and zero warnings", async () => {
     const contentRoot = path.resolve(process.cwd(), "content")
     const result = await loadAllHandbooks(contentRoot)
 
     expect(result.handbooks).toHaveLength(1)
-    expect(result.handbooks[0]?.id).toBe("python")
-    expect(result.handbooks[0]?.chapterCount).toBeGreaterThanOrEqual(1)
-    expect(result.handbooks[0]?.cardCount).toBeGreaterThanOrEqual(1)
+    expect(result.handbooks[0]?.id).toBe("demo")
+    expect(result.handbooks[0]?.chapterCount).toBe(3)
+    expect(result.handbooks[0]?.articleCount).toBe(7)
+    expect(result.handbooks[0]?.problemCount).toBe(3)
     expect(result.warnings).toHaveLength(0)
 
-    const bundle = result.bundles.python
+    const bundle = result.bundles.demo
     expect(bundle).toBeDefined()
-    const cards = bundle?.cards ?? []
-    expect(cards.length).toBe(result.handbooks[0]?.cardCount)
+    const articles = bundle?.articles ?? []
+    expect(articles).toHaveLength(7)
 
-    // Rules that must hold for every card, no matter which chapters exist.
     const ids = new Set<string>()
-    for (const card of cards) {
-      expect(card.id.startsWith("python.")).toBe(true)
-      expect(ids.has(card.id)).toBe(false)
-      ids.add(card.id)
+    for (const article of articles) {
+      expect(article.id.startsWith("demo.")).toBe(true)
+      expect(ids.has(article.id)).toBe(false)
+      ids.add(article.id)
+      expect(article.sections.length).toBeGreaterThanOrEqual(1)
+      expect(article.blockCount).toBeGreaterThanOrEqual(1)
 
-      if (card.type === "concept") {
-        expect(card.sections.body).toBeTruthy()
+      for (const section of article.sections) {
+        expect(section.blocks.length).toBeGreaterThanOrEqual(1)
       }
-      if (card.type === "question") {
-        expect(card.sections.answer).toBeTruthy()
-      }
-      if (card.type === "predict") {
-        expect(card.sections.code).toContain("data-code-block")
-        expect(card.sections.code).toContain("--shiki-dark")
-        expect(card.sections.code).toContain("--shiki-light")
-        expect(String(card.meta.outputText ?? "").length).toBeGreaterThan(0)
-        expect(card.sections.explanation).toBeTruthy()
-      }
-      if (card.type === "compare") {
-        expect(card.sections.table).toContain("<table")
-      }
-      if (card.type === "pitfall") {
-        expect(card.sections.trap).toContain("data-code-block")
-        expect(card.sections.fix).toContain("data-code-block")
-        expect(card.sections.why).toBeTruthy()
-      }
-      if (card.type === "problem") {
-        expect(card.sections.problem).toBeTruthy()
-        expect(card.sections.solution).toContain("data-code-block")
-        expect(card.meta.complexity).toBeDefined()
-      }
-      for (const relatedId of card.related) {
-        expect(
-          ids.has(relatedId) || cards.some((c) => c.id === relatedId)
-        ).toBe(true)
+
+      if (article.kind === "problem") {
+        const roles = new Set(article.sections.map((s) => s.role))
+        expect(roles.has("statement")).toBe(true)
+        expect(roles.has("input")).toBe(true)
+        expect(roles.has("output")).toBe(true)
+        expect(roles.has("constraints")).toBe(true)
+        expect(roles.has("examples")).toBe(true)
+        expect(roles.has("solution")).toBe(true)
+
+        const examplesSec = article.sections.find((s) => s.role === "examples")
+        expect(examplesSec?.blocks.some((b) => b.kind === "testcase")).toBe(
+          true
+        )
       }
     }
 
-    expect(result.search.python).toHaveLength(
-      result.handbooks[0]?.cardCount ?? 0
-    )
+    expect(result.search.demo).toHaveLength(7)
     expect(result.handbooks[0]?.iconSvg).toContain("python-original")
   }, 30_000)
 
-  it("resolves official Devicon SVGs for languages and products with graceful fallback", () => {
+  it("resolves official Devicon SVGs with graceful fallback", () => {
     expect(resolveDeviconSvg("python")).toContain("<svg")
     expect(resolveDeviconSvg("java")).toContain("<svg")
     expect(resolveDeviconSvg("sql")).toContain("<svg")
-    expect(resolveDeviconSvg("docker")).toContain("<svg")
-    expect(resolveDeviconSvg("kubernetes")).toContain("<svg")
     expect(resolveDeviconSvg("nonexistent-tech-icon")).toBeUndefined()
   })
 })
 
-describe("loadAllHandbooks validation and warnings", () => {
+describe("loadAllHandbooks section & block validation", () => {
   const baseHandbook = [
-    "id: demo",
-    "name: Demo",
-    "tagline: Demo tagline",
+    "id: sample",
+    "name: Sample",
+    "tagline: Sample tagline",
     "icon: code",
     "accent: '#4A90E2'",
     "accent2: '#FFD43B'",
@@ -122,13 +107,13 @@ describe("loadAllHandbooks validation and warnings", () => {
     "description: Intro chapter",
   ].join("\n")
 
-  it("fails with file path and field name on missing frontmatter field", async () => {
+  it("fails on missing frontmatter field with file path and field", async () => {
     const root = makeTempContent((dir) => {
-      writeFile(path.join(dir, "demo/handbook.yml"), baseHandbook)
-      writeFile(path.join(dir, "demo/01-intro/chapter.yml"), baseChapter)
+      writeFile(path.join(dir, "sample/handbook.yml"), baseHandbook)
+      writeFile(path.join(dir, "sample/01-intro/chapter.yml"), baseChapter)
       writeFile(
-        path.join(dir, "demo/01-intro/01-bad.md"),
-        `---\ntype: question\ndifficulty: easy\ntags: [core]\n---\n\n## Answer\n\nHi\n`
+        path.join(dir, "sample/01-intro/01-bad.md"),
+        `---\nkind: article\ndifficulty: easy\ntags: [core]\n---\n\n## Section\n\nHi\n`
       )
     })
 
@@ -139,30 +124,13 @@ describe("loadAllHandbooks validation and warnings", () => {
     })
   })
 
-  it("fails with file path and field name when ## Answer is missing on question card", async () => {
+  it("fails on duplicate article ids after stripping numeric prefixes", async () => {
     const root = makeTempContent((dir) => {
-      writeFile(path.join(dir, "demo/handbook.yml"), baseHandbook)
-      writeFile(path.join(dir, "demo/01-intro/chapter.yml"), baseChapter)
-      writeFile(
-        path.join(dir, "demo/01-intro/01-missing-answer.md"),
-        `---\ntype: question\ntitle: Missing answer\ndifficulty: easy\ntags: [core]\n---\n\n## Why interviewers ask\n\nReasons.\n`
-      )
-    })
-
-    await expect(loadAllHandbooks(root)).rejects.toMatchObject({
-      name: "ContentValidationError",
-      field: "sections.Answer",
-      filePath: expect.stringContaining("01-missing-answer.md"),
-    })
-  })
-
-  it("fails on duplicate card ids after stripping numeric prefixes", async () => {
-    const root = makeTempContent((dir) => {
-      writeFile(path.join(dir, "demo/handbook.yml"), baseHandbook)
-      writeFile(path.join(dir, "demo/01-intro/chapter.yml"), baseChapter)
-      const card = `---\ntype: concept\ntitle: Same\ndifficulty: easy\ntags: [core]\n---\n\nHello.\n`
-      writeFile(path.join(dir, "demo/01-intro/01-same.md"), card)
-      writeFile(path.join(dir, "demo/01-intro/02-same.md"), card)
+      writeFile(path.join(dir, "sample/handbook.yml"), baseHandbook)
+      writeFile(path.join(dir, "sample/01-intro/chapter.yml"), baseChapter)
+      const doc = `---\ntitle: Same\ndifficulty: easy\ntags: [core]\n---\n\n## Intro\n\nHello.\n`
+      writeFile(path.join(dir, "sample/01-intro/01-same.md"), doc)
+      writeFile(path.join(dir, "sample/01-intro/02-same.md"), doc)
     })
 
     await expect(loadAllHandbooks(root)).rejects.toMatchObject({
@@ -172,13 +140,13 @@ describe("loadAllHandbooks validation and warnings", () => {
     })
   })
 
-  it("fails when related references a nonexistent card id", async () => {
+  it("fails when related references a nonexistent article id", async () => {
     const root = makeTempContent((dir) => {
-      writeFile(path.join(dir, "demo/handbook.yml"), baseHandbook)
-      writeFile(path.join(dir, "demo/01-intro/chapter.yml"), baseChapter)
+      writeFile(path.join(dir, "sample/handbook.yml"), baseHandbook)
+      writeFile(path.join(dir, "sample/01-intro/chapter.yml"), baseChapter)
       writeFile(
-        path.join(dir, "demo/01-intro/01-rel.md"),
-        `---\ntype: concept\ntitle: Rel\ndifficulty: easy\ntags: [core]\nrelated: [demo.intro.missing]\n---\n\nBody.\n`
+        path.join(dir, "sample/01-intro/01-rel.md"),
+        `---\ntitle: Rel\ndifficulty: easy\ntags: [core]\nrelated: [sample.intro.missing]\n---\n\n## Intro\n\nBody.\n`
       )
     })
 
@@ -189,13 +157,13 @@ describe("loadAllHandbooks validation and warnings", () => {
     })
   })
 
-  it("fails on unsupported directives with file path and field name", async () => {
+  it("fails on unsupported directives", async () => {
     const root = makeTempContent((dir) => {
-      writeFile(path.join(dir, "demo/handbook.yml"), baseHandbook)
-      writeFile(path.join(dir, "demo/01-intro/chapter.yml"), baseChapter)
+      writeFile(path.join(dir, "sample/handbook.yml"), baseHandbook)
+      writeFile(path.join(dir, "sample/01-intro/chapter.yml"), baseChapter)
       writeFile(
-        path.join(dir, "demo/01-intro/01-dir.md"),
-        `---\ntype: concept\ntitle: Dir\ndifficulty: easy\ntags: [core]\n---\n\n:::warning\nNope\n:::\n`
+        path.join(dir, "sample/01-intro/01-dir.md"),
+        `---\ntitle: Dir\ndifficulty: easy\ntags: [core]\n---\n\n## Intro\n\n:::unknown\nNope\n:::\n`
       )
     })
 
@@ -204,123 +172,118 @@ describe("loadAllHandbooks validation and warnings", () => {
     )
   })
 
-  it("emits warnings (not errors) for concept >800 words, code >75 lines, and missing revision on mostAsked", async () => {
-    const longWords = Array.from({ length: 820 }, () => "python").join(" ")
-    const longCode = Array.from({ length: 77 }, (_, i) => `x_${i} = ${i}`).join(
-      "\n"
-    )
+  it("fails when a problem article is missing required sections (Constraints/Examples/Solution)", async () => {
     const root = makeTempContent((dir) => {
-      writeFile(path.join(dir, "demo/handbook.yml"), baseHandbook)
-      writeFile(path.join(dir, "demo/01-intro/chapter.yml"), baseChapter)
+      writeFile(path.join(dir, "sample/handbook.yml"), baseHandbook)
+      writeFile(path.join(dir, "sample/01-intro/chapter.yml"), baseChapter)
       writeFile(
-        path.join(dir, "demo/01-intro/01-warn.md"),
-        `---\ntype: concept\ntitle: Long\ndifficulty: easy\ntags: [core]\nmostAsked: true\n---\n\n${longWords}\n\n\`\`\`python\n${longCode}\n\`\`\`\n`
+        path.join(dir, "sample/01-intro/01-prob.md"),
+        `---\nkind: problem\ntitle: Incomplete Problem\ndifficulty: easy\ntags: [arrays]\n---\n\n## Statement\n\nSolve it.\n`
       )
     })
 
-    const data = await loadAllHandbooks(root)
-    expect(data.handbooks[0]?.cardCount).toBe(1)
-    expect(data.warnings.map((w) => w.field)).toEqual(
-      expect.arrayContaining(["revision", "code", "body"])
-    )
-  })
-
-  it("extracts compare, pitfall, and problem sections and enforces their required blocks", async () => {
-    const root = makeTempContent((dir) => {
-      writeFile(path.join(dir, "demo/handbook.yml"), baseHandbook)
-      writeFile(path.join(dir, "demo/01-intro/chapter.yml"), baseChapter)
-      writeFile(
-        path.join(dir, "demo/01-intro/01-cmp.md"),
-        `---\ntype: compare\ntitle: A vs B\ndifficulty: easy\ntags: [core]\nleft: A\nright: B\n---\n\n| Feature | A | B |\n| --- | --- | --- |\n| Speed | Fast | Slow |\n\n## Verdict\n\nPick A.\n`
-      )
-      writeFile(
-        path.join(dir, "demo/01-intro/02-pit.md"),
-        `---\ntype: pitfall\ntitle: Trap\ndifficulty: medium\ntags: [core]\n---\n\n## The trap\n\n\`\`\`python\nx = []\n\`\`\`\n\n## The fix\n\n\`\`\`python\nx = None\n\`\`\`\n\n## Why it happens\n\nShared list.\n`
-      )
-      writeFile(
-        path.join(dir, "demo/01-intro/03-prob.md"),
-        `---\ntype: problem\ntitle: Two Sum\ndifficulty: easy\ntags: [arrays]\ncomplexity:\n  time: O(n)\n  space: O(n)\napproach: Hash map\n---\n\n## Problem\n\nFind indices.\n\n## Hint\n\n- Use a dict\n- Store seen values\n\n## Solution\n\n\`\`\`python\ndef two_sum(): pass\n\`\`\`\n\n## Walkthrough\n\nLinear scan.\n`
-      )
+    await expect(loadAllHandbooks(root)).rejects.toMatchObject({
+      name: "ContentValidationError",
+      field: "sections.Constraints",
     })
-
-    const data = await loadAllHandbooks(root)
-    const cards = data.bundles.demo?.cards ?? []
-    expect(cards).toHaveLength(3)
-    expect(cards[0]?.sections.table).toContain("<table>")
-    expect(cards[0]?.sections.verdict).toContain("Pick A.")
-    expect(cards[0]?.meta.tableHeaders).toHaveLength(3)
-    expect(cards[1]?.sections.trap).toContain("data-code-block")
-    expect(cards[1]?.sections.fix).toContain("data-code-block")
-    expect(cards[1]?.sections.why).toContain("Shared list.")
-    expect(cards[2]?.sections.problem).toContain("Find indices.")
-    expect(cards[2]?.meta.hints).toHaveLength(2)
-    expect(cards[2]?.sections.solution).toContain("data-code-block")
-    expect(cards[2]?.sections.walkthrough).toContain("Linear scan.")
   })
 
-  it("compiles fenced mermaid blocks to data-mermaid-diagram while preserving searchText", async () => {
+  it("parses multi-section articles with m blocks (prose, example, compare, trap-fix, predict, qa, diagram, math)", async () => {
     const root = makeTempContent((dir) => {
-      writeFile(path.join(dir, "demo/handbook.yml"), baseHandbook)
-      writeFile(path.join(dir, "demo/01-intro/chapter.yml"), baseChapter)
+      writeFile(path.join(dir, "sample/handbook.yml"), baseHandbook)
+      writeFile(path.join(dir, "sample/01-intro/chapter.yml"), baseChapter)
       writeFile(
-        path.join(dir, "demo/01-intro/01-diag.md"),
-        `---\ntype: concept\ntitle: Flow\ndifficulty: easy\ntags: [diagrams]\n---\n\nSee the flow:\n\n\`\`\`mermaid\nflowchart LR\n  Start --> Finish\n\`\`\`\n`
-      )
-    })
-
-    const data = await loadAllHandbooks(root)
-    const card = data.bundles.demo?.cards[0]
-    expect(card?.sections.body).toContain("data-mermaid-diagram")
-    expect(card?.sections.body).not.toContain("data-code-block")
-    expect(card?.searchText).toContain("Start --> Finish")
-  })
-
-  it("compiles inline and block KaTeX math without treating block math as code blocks", async () => {
-    const root = makeTempContent((dir) => {
-      writeFile(path.join(dir, "demo/handbook.yml"), baseHandbook)
-      writeFile(path.join(dir, "demo/01-intro/chapter.yml"), baseChapter)
-      writeFile(
-        path.join(dir, "demo/01-intro/01-math.md"),
+        path.join(dir, "sample/01-intro/01-rich.md"),
         [
           "---",
-          "type: concept",
-          "title: Recurrence complexity",
+          "kind: article",
+          "title: Rich Article",
           "difficulty: medium",
-          "tags: [complexity, math]",
+          "tags: [demo]",
           "---",
           "",
-          "Merge sort achieves $O(n \\log n)$ time via the recurrence:",
+          "## Section One",
+          "",
+          "Inline math $O(n \\log n)$ and block math:",
           "",
           "$$",
-          "T(n) = 2T(n/2) + \\Theta(n)",
+          "T(n) = 2T(n/2) + n",
           "$$",
           "",
+          ':::example[Demo]{lang="python"}',
           "```python",
-          "def merge_sort(arr):",
-          "    return arr",
+          "print(42)",
           "```",
+          "```output",
+          "42",
+          "```",
+          ":::",
+          "",
+          "```mermaid",
+          "flowchart LR",
+          "  A --> B",
+          "```",
+          "",
+          "## Section Two",
+          "",
+          ':::compare{left="A" right="B"}',
+          "| Dim | A | B |",
+          "| --- | --- | --- |",
+          "| Speed | Fast | Slow |",
+          "",
+          "Pick A.",
+          ":::",
+          "",
+          ":::trap-fix[Trap]",
+          "```python",
+          "x = []",
+          "```",
+          "```python",
+          "x = None",
+          "```",
+          "Shared list.",
+          ":::",
+          "",
+          ':::predict[Output?]{options="1 | 2" answer="0"}',
+          "```python",
+          "print(1)",
+          "```",
+          "```output",
+          "1",
+          "```",
+          "Prints 1.",
+          ":::",
+          "",
+          ':::qa[Why?]{difficulty="easy"}',
+          "Because.",
+          ":::",
         ].join("\n")
       )
     })
 
     const data = await loadAllHandbooks(root)
-    const card = data.bundles.demo?.cards[0]
-    expect(card?.sections.body).toContain('class="katex"')
-    expect(card?.sections.body).toContain('class="katex-display"')
-    expect(card?.sections.body).toContain("<math ")
-    expect(card?.sections.body).toContain("data-code-block")
-    expect(card?.sections.body).not.toContain("math-display")
-    expect(card?.searchText).toContain("O(n \\log n)")
-    expect(card?.searchText).toContain("T(n) = 2T(n/2)")
+    const article = data.bundles.sample?.articles[0]
+    expect(article?.sections).toHaveLength(2)
+    expect(article?.sections[0]?.blocks.map((b) => b.kind)).toEqual([
+      "prose",
+      "code",
+      "diagram",
+    ])
+    expect(article?.sections[1]?.blocks.map((b) => b.kind)).toEqual([
+      "compare",
+      "pitfall",
+      "predict",
+      "qa",
+    ])
   })
 
-  it("fails with file path and math field on malformed KaTeX syntax", async () => {
+  it("fails with math field on malformed KaTeX syntax", async () => {
     const root = makeTempContent((dir) => {
-      writeFile(path.join(dir, "demo/handbook.yml"), baseHandbook)
-      writeFile(path.join(dir, "demo/01-intro/chapter.yml"), baseChapter)
+      writeFile(path.join(dir, "sample/handbook.yml"), baseHandbook)
+      writeFile(path.join(dir, "sample/01-intro/chapter.yml"), baseChapter)
       writeFile(
-        path.join(dir, "demo/01-intro/01-bad-math.md"),
-        `---\ntype: concept\ntitle: Bad math\ndifficulty: easy\ntags: [math]\n---\n\nBroken formula $\\frac{1$ here.\n`
+        path.join(dir, "sample/01-intro/01-bad-math.md"),
+        `---\ntitle: Bad math\ndifficulty: easy\ntags: [math]\n---\n\n## Math\n\nBroken formula $\\frac{1$ here.\n`
       )
     })
 

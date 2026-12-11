@@ -16,7 +16,7 @@ import { useShortcutsDialog } from "@/app/providers"
 import { HighlightedText } from "@/components/features/HighlightedText"
 import {
   SearchResults,
-  type SearchCardEntry,
+  type SearchArticleEntry,
 } from "@/components/features/SearchResults"
 import { ChapterIcon } from "@/components/ui/chapter-icon"
 import {
@@ -48,7 +48,7 @@ interface CommandPaletteProps {
 
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const [query, setQuery] = useState("")
-  const [entries, setEntries] = useState<SearchCardEntry[]>([])
+  const [entries, setEntries] = useState<SearchArticleEntry[]>([])
   const [loaded, setLoaded] = useState(false)
   const navigate = useNavigate()
   const params = useParams({ strict: false }) as { hb?: string }
@@ -107,7 +107,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     [orderedEntries]
   )
 
-  const matchedCards = useMemo(
+  const matchedArticles = useMemo(
     () => searchEntries(fuse, orderedEntries, query, 12),
     [fuse, orderedEntries, query]
   )
@@ -264,35 +264,35 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       open={open}
       onOpenChange={handleOpenChange}
       title="Command Palette"
-      description="Search cards, chapters, and quick actions"
+      description="Search articles, sections, chapters, and quick actions"
     >
       <Command shouldFilter={false}>
         <CommandInput
-          placeholder="Search cards, tags, chapters, or actions..."
+          placeholder="Search articles, sections, tags, chapters, or actions..."
           value={query}
           onValueChange={setQuery}
         />
         <CommandList>
           <CommandEmpty>
             {loaded
-              ? "No matching cards, chapters, or actions."
+              ? "No matching articles, chapters, or actions."
               : "Loading index..."}
           </CommandEmpty>
 
           <SearchResults
-            results={matchedCards}
-            onSelect={(card) => {
+            results={matchedArticles}
+            onSelect={(article) => {
               handleOpenChange(false)
               void navigate({
-                to: "/$hb/t/$cardId",
-                params: { hb: card.handbookId, cardId: card.id },
+                to: "/$hb/a/$articleId",
+                params: { hb: article.handbookId, articleId: article.id },
               })
             }}
           />
 
           {matchedChapters.length > 0 && (
             <>
-              {matchedCards.length > 0 && <CommandSeparator />}
+              {matchedArticles.length > 0 && <CommandSeparator />}
               <CommandGroup heading="Chapters">
                 {matchedChapters.map(({ chapter: ch, titleSegments }) => (
                   <CommandItem
@@ -315,7 +315,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                       <HighlightedText segments={titleSegments} />
                     </span>
                     <span className="font-mono text-xs text-muted-foreground">
-                      {ch.cardCount} cards
+                      {ch.articleCount}{" "}
+                      {ch.articleCount === 1 ? "article" : "articles"}
                     </span>
                   </CommandItem>
                 ))}
@@ -325,7 +326,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
 
           {actions.length > 0 && (
             <>
-              {(matchedCards.length > 0 || matchedChapters.length > 0) && (
+              {(matchedArticles.length > 0 || matchedChapters.length > 0) && (
                 <CommandSeparator />
               )}
               <CommandGroup heading="Actions">
@@ -369,7 +370,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             </span>
           </div>
           <span className="font-mono text-[11px] text-text-faint">
-            {entries.length} indexed cards
+            {entries.length} indexed articles
           </span>
         </div>
       </Command>

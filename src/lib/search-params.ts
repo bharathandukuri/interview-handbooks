@@ -1,22 +1,11 @@
 import { z } from "zod"
 
-export const cardFilterSearchSchema = z.object({
+export const articleFilterSearchSchema = z.object({
   difficulty: z.enum(["easy", "medium", "hard"]).optional().catch(undefined),
-  type: z
-    .enum([
-      "all",
-      "concept",
-      "compare",
-      "predict",
-      "pitfall",
-      "question",
-      "problem",
-    ])
-    .optional()
-    .catch(undefined),
+  kind: z.enum(["all", "article", "problem"]).optional().catch(undefined),
   tag: z.string().trim().min(1).optional().catch(undefined),
   status: z
-    .enum(["all", "untouched", "revisit", "known"])
+    .enum(["all", "untouched", "revisit", "completed"])
     .optional()
     .catch(undefined),
   mostAsked: z
@@ -31,4 +20,4 @@ export const cardFilterSearchSchema = z.object({
   sort: z.enum(["order", "difficulty", "alpha"]).optional().catch(undefined),
 })
 
-export type CardFilterSearch = z.infer<typeof cardFilterSearchSchema>
+export type ArticleFilterSearch = z.infer<typeof articleFilterSearchSchema>

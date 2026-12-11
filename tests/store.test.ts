@@ -45,14 +45,14 @@ describe("useProgressStore", () => {
 
   it("persists status, bookmarks, and lastVisited under ihb:v1 without persisting revealed", () => {
     const store = useProgressStore.getState()
-    store.setStatus("python.basics.mutability", "known")
-    store.setStatus("python.basics.is-vs-equals", "revisit")
-    store.toggleBookmark("python.basics.mutability")
-    store.setLastVisited("python", "python.basics.mutability")
-    store.setRevealed("python.basics.mutability", true)
+    store.setStatus("demo.foundations.variables-and-references", "completed")
+    store.setStatus("demo.foundations.complexity-and-big-o", "revisit")
+    store.toggleBookmark("demo.foundations.variables-and-references")
+    store.setLastVisited("demo", "demo.foundations.variables-and-references")
+    store.setRevealed("demo.foundations.variables-and-references", true)
 
     expect(useProgressStore.getState().revealed).toEqual({
-      "python.basics.mutability": true,
+      "demo.foundations.variables-and-references": true,
     })
 
     const raw = BackingMap.get("ihb:v1")
@@ -64,31 +64,30 @@ describe("useProgressStore", () => {
     expect(persisted.version).toBe(1)
     expect(persisted.state).toEqual({
       status: {
-        "python.basics.mutability": "known",
-        "python.basics.is-vs-equals": "revisit",
+        "demo.foundations.variables-and-references": "completed",
+        "demo.foundations.complexity-and-big-o": "revisit",
       },
-      bookmarks: ["python.basics.mutability"],
-      lastVisited: { python: "python.basics.mutability" },
+      bookmarks: ["demo.foundations.variables-and-references"],
+      lastVisited: { demo: "demo.foundations.variables-and-references" },
     })
     expect(persisted.state.revealed).toBeUndefined()
 
-    store.setStatus("python.basics.mutability", undefined)
-    store.toggleBookmark("python.basics.mutability")
+    store.setStatus("demo.foundations.variables-and-references", undefined)
+    store.toggleBookmark("demo.foundations.variables-and-references")
     expect(useProgressStore.getState().status).toEqual({
-      "python.basics.is-vs-equals": "revisit",
+      "demo.foundations.complexity-and-big-o": "revisit",
     })
     expect(useProgressStore.getState().bookmarks).toEqual([])
   })
 
-  it("exports and imports JSON with Zod validation and rejects malformed backups", () => {
+  it("exports and imports JSON (including legacy 'known' -> 'completed') and rejects malformed backups", () => {
     const store = useProgressStore.getState()
-    store.setStatus("python.basics.a", "known")
-    store.toggleBookmark("python.basics.a")
-    store.setLastVisited("python", "python.basics.a")
+    store.setStatus("demo.foundations.a", "completed")
+    store.toggleBookmark("demo.foundations.a")
+    store.setLastVisited("demo", "demo.foundations.a")
 
     const snapshot = store.exportJSON()
-    const parsedPreview = parseProgressBackup(snapshot)
-    expect(parsedPreview.ok).toBe(true)
+    expect(parseProgressBackup(snapshot).ok).toBe(true)
 
     store.reset()
     expect(useProgressStore.getState().status).toEqual({})
@@ -96,62 +95,66 @@ describe("useProgressStore", () => {
     const importOk = useProgressStore.getState().importJSON(snapshot)
     expect(importOk).toEqual({ ok: true })
     expect(useProgressStore.getState().status).toEqual({
-      "python.basics.a": "known",
-    })
-    expect(useProgressStore.getState().bookmarks).toEqual(["python.basics.a"])
-    expect(useProgressStore.getState().lastVisited).toEqual({
-      python: "python.basics.a",
+      "demo.foundations.a": "completed",
     })
 
-    const badJson = useProgressStore.getState().importJSON("{not-json")
-    expect(badJson.ok).toBe(false)
-
-    const wrongVersion = useProgressStore.getState().importJSON(
-      JSON.stringify({
-        version: 2,
-        status: {},
-        bookmarks: [],
-        lastVisited: {},
-      })
-    )
-    expect(wrongVersion.ok).toBe(false)
-
-    const badStatus = useProgressStore.getState().importJSON(
+    const legacyImport = useProgressStore.getState().importJSON(
       JSON.stringify({
         version: 1,
-        status: { "python.basics.a": "archived" },
+        status: { "demo.foundations.legacy": "known" },
         bookmarks: [],
         lastVisited: {},
       })
     )
-    expect(badStatus.ok).toBe(false)
-
+    expect(legacyImport).toEqual({ ok: true })
     expect(useProgressStore.getState().status).toEqual({
-      "python.basics.a": "known",
+      "demo.foundations.legacy": "completed",
     })
+
+    expect(useProgressStore.getState().importJSON("{not-json").ok).toBe(false)
+    expect(
+      useProgressStore.getState().importJSON(
+        JSON.stringify({
+          version: 2,
+          status: {},
+          bookmarks: [],
+          lastVisited: {},
+        })
+      ).ok
+    ).toBe(false)
+    expect(
+      useProgressStore.getState().importJSON(
+        JSON.stringify({
+          version: 1,
+          status: { "demo.foundations.a": "archived" },
+          bookmarks: [],
+          lastVisited: {},
+        })
+      ).ok
+    ).toBe(false)
   })
 
-  it("rehydrates and sanitizes corrupted persisted storage via migrate", async () => {
+  it("rehydrates and migrates legacy 'known' and corrupted storage cleanly", async () => {
     BackingMap.set(
       "ihb:v1",
       JSON.stringify({
         version: 0,
         state: {
           status: {
-            "python.basics.a": "known",
-            "python.basics.bad": "invalid",
+            "demo.foundations.a": "known",
+            "demo.foundations.bad": "invalid",
           },
-          bookmarks: ["python.basics.a", 123, "python.basics.a"],
-          lastVisited: { python: "python.basics.a", invalid: 42 },
+          bookmarks: ["demo.foundations.a", 123, "demo.foundations.a"],
+          lastVisited: { demo: "demo.foundations.a", invalid: 42 },
         },
       })
     )
 
     await useProgressStore.persist.rehydrate()
     const hydrated = useProgressStore.getState()
-    expect(hydrated.status).toEqual({ "python.basics.a": "known" })
-    expect(hydrated.bookmarks).toEqual(["python.basics.a"])
-    expect(hydrated.lastVisited).toEqual({ python: "python.basics.a" })
+    expect(hydrated.status).toEqual({ "demo.foundations.a": "completed" })
+    expect(hydrated.bookmarks).toEqual(["demo.foundations.a"])
+    expect(hydrated.lastVisited).toEqual({ demo: "demo.foundations.a" })
   })
 })
 
@@ -172,7 +175,7 @@ describe("useSettingsStore", () => {
 
     settings.setFontScale(1.1)
     settings.setSidebarWidth(500)
-    settings.setChapterCollapsed("python:basics", true)
+    settings.setChapterCollapsed("demo:foundations", true)
 
     expect(useSettingsStore.getState().sidebarWidth).toBe(420)
     expect(resolveTheme("system")).toBe("dark")

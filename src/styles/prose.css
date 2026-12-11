@@ -1,4 +1,5 @@
-.prose-card {
+.prose-card,
+.prose-article {
   max-width: var(--reading-max-width);
   font-size: calc(var(--text-reading) * var(--font-scale));
   line-height: var(--leading-reading);

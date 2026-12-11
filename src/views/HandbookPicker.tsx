@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router"
-import { ArrowRight, BookOpen, Layers } from "lucide-react"
+import { ArrowRight, Layers } from "lucide-react"
 import { ThemeToggle } from "@/components/features/ThemeToggle"
 import { HandbookIcon } from "@/components/ui/handbook-icon"
 import { getHandbooksMeta, loadHandbookBundle } from "@/lib/content"
@@ -27,11 +27,12 @@ export function HandbookPicker() {
             Choose a handbook
           </h1>
           <p className="text-sm text-muted-foreground">
-            Card-first interview prep. Pick a track to begin studying.
+            Structured tutorials and Codeforces-style problems organized by
+            chapter.
           </p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {handbooks.map((hb) => (
             <Link
               key={hb.id}
@@ -40,10 +41,17 @@ export function HandbookPicker() {
               onMouseEnter={() => {
                 void loadHandbookBundle(hb.id)
               }}
-              className="group flex flex-col justify-between rounded-2xl border border-border bg-surface p-6 shadow-(--shadow-card) transition-all duration-(--duration-base) hover:border-[var(--accent-ring)] hover:shadow-(--shadow-card-hover)"
+              className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-border bg-surface p-6 transition-colors hover:border-[var(--accent-ring)]"
             >
-              <div>
-                <div className="mb-4 flex items-center justify-between">
+              <div
+                className="absolute inset-x-0 top-0 h-1"
+                style={{
+                  backgroundImage: `linear-gradient(90deg, ${hb.accent}, ${hb.accent2})`,
+                }}
+              />
+
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
                   <HandbookIcon
                     icon={hb.icon}
                     iconSvg={hb.iconSvg}
@@ -56,19 +64,19 @@ export function HandbookPicker() {
                     aria-hidden="true"
                   />
                 </div>
-                <h2 className="font-heading text-xl font-semibold tracking-tight">
-                  {hb.name}
-                </h2>
-                <p className="mt-1.5 text-sm text-muted-foreground">
-                  {hb.tagline}
-                </p>
+                <div>
+                  <h2 className="font-heading text-xl font-semibold tracking-tight group-hover:text-brand">
+                    {hb.name}
+                  </h2>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                    {hb.tagline}
+                  </p>
+                </div>
               </div>
 
-              <div className="mt-6 flex items-center gap-2 font-mono text-xs text-text-faint">
-                <BookOpen className="size-3.5" aria-hidden="true" />
-                <span>
-                  {hb.chapterCount} chapters · {hb.cardCount} cards
-                </span>
+              <div className="mt-6 font-mono text-xs text-text-faint">
+                {hb.chapterCount} chapters · {hb.articleCount} articles
+                {hb.problemCount > 0 ? ` · ${hb.problemCount} problems` : ""}
               </div>
             </Link>
           ))}

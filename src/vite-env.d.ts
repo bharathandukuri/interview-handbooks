@@ -9,10 +9,10 @@ declare module "virtual:handbooks" {
 }
 
 declare module "virtual:handbook/*" {
-  import type { Card, HandbookMeta } from "@/lib/types"
+  import type { Article, HandbookMeta } from "@/lib/types"
   export const handbook: HandbookMeta
-  export const cards: Card[]
-  const bundle: { handbook: HandbookMeta; cards: Card[] }
+  export const articles: Article[]
+  const bundle: { handbook: HandbookMeta; articles: Article[] }
   export default bundle
 }
 

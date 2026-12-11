@@ -1,18 +1,16 @@
 import { Link } from "@tanstack/react-router"
-import { ArrowRight, Flame, History, Zap } from "lucide-react"
+import { ArrowRight, History, Zap } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ChapterIcon } from "@/components/ui/chapter-icon"
-import { DifficultyBadge } from "@/components/ui/difficulty-badge"
 import { HandbookIcon } from "@/components/ui/handbook-icon"
 import { InlineCodeTitle } from "@/components/ui/inline-code-title"
 import { Progress } from "@/components/ui/progress"
 import {
-  getCardsForChapter,
-  getOrderedCards,
+  getArticlesForChapter,
+  getOrderedArticles,
   getProgressCounts,
 } from "@/lib/selectors"
 import type { HandbookBundle } from "@/lib/types"
-import { cn } from "@/lib/utils"
 import { useProgressStore } from "@/store/useProgressStore"
 
 interface HandbookHomeProps {
@@ -21,30 +19,24 @@ interface HandbookHomeProps {
 
 export function HandbookHome({ bundle }: HandbookHomeProps) {
   const statusMap = useProgressStore((s) => s.status)
-  const lastVisitedCardId = useProgressStore(
+  const lastVisitedArticleId = useProgressStore(
     (s) => s.lastVisited[bundle.handbook.id]
   )
   const { handbook } = bundle
 
-  const orderedCards = getOrderedCards(bundle)
-  const overall = getProgressCounts(bundle.cards, statusMap)
-  const lastCard = lastVisitedCardId
-    ? bundle.cards.find((c) => c.id === lastVisitedCardId)
+  const orderedArticles = getOrderedArticles(bundle)
+  const overall = getProgressCounts(bundle.articles, statusMap)
+  const lastArticle = lastVisitedArticleId
+    ? bundle.articles.find((a) => a.id === lastVisitedArticleId)
     : undefined
-  const lastCardChapter = lastCard
-    ? handbook.chapters.find((ch) => ch.slug === lastCard.chapter)
+  const lastArticleChapter = lastArticle
+    ? handbook.chapters.find((ch) => ch.slug === lastArticle.chapter)
     : undefined
-  const mostAskedCards = orderedCards.filter((card) => card.mostAsked)
+  const mostAskedArticles = orderedArticles.filter((a) => a.mostAsked)
 
   return (
-    <div className="space-y-6">
-      <section
-        className="relative overflow-hidden rounded-2xl border border-border bg-surface p-5 shadow-(--shadow-card) sm:p-6"
-        style={{
-          backgroundImage:
-            "radial-gradient(560px circle at 100% 0%, var(--accent-soft), transparent 65%)",
-        }}
-      >
+    <div className="mx-auto max-w-4xl space-y-10">
+      <section className="space-y-5 border-b border-border/70 pb-7">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 font-mono text-xs text-text-faint">
             <HandbookIcon
@@ -55,86 +47,64 @@ export function HandbookHome({ bundle }: HandbookHomeProps) {
               iconClassName="size-4"
             />
             <span>
-              {handbook.chapterCount} chapters · {handbook.cardCount} cards
+              {handbook.chapterCount} chapters · {handbook.articleCount}{" "}
+              articles
+              {handbook.problemCount > 0
+                ? ` · ${handbook.problemCount} problems`
+                : ""}
             </span>
           </div>
           <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            {handbook.name} Interview Handbook
+            {handbook.name} Learning Track
           </h1>
-          <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
+          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
             {handbook.tagline}
           </p>
         </div>
 
-        <div className="mt-6 space-y-2">
+        <div className="max-w-md space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-medium text-foreground">
-              {overall.known} of {overall.total} cards mastered
+            <span className="text-muted-foreground">
+              {overall.completed} of {overall.total} completed
             </span>
             <span className="font-mono text-text-faint tabular-nums">
               {overall.percent}%
-              {overall.revisit > 0 ? ` · ${overall.revisit} to revisit` : ""}
             </span>
           </div>
-          <Progress value={overall.percent} className="h-1.5" />
+          <Progress value={overall.percent} className="h-1" />
         </div>
 
-        {lastCard && (
-          <Link
-            to="/$hb/t/$cardId"
-            params={{ hb: handbook.id, cardId: lastCard.id }}
-            data-slot="continue-card"
-            className="group mt-6 flex items-center justify-between gap-4 rounded-xl border border-border bg-surface-2/70 p-4 transition-colors hover:border-[var(--accent-ring)]"
-          >
-            <div className="min-w-0 space-y-1">
-              <div className="flex items-center gap-2 text-xs text-text-faint">
-                <History className="size-3.5 text-brand" aria-hidden="true" />
-                <span>Continue where you left off</span>
-                {lastCardChapter && (
-                  <>
-                    <span>·</span>
-                    <span className="inline-flex min-w-0 items-center gap-1 truncate">
-                      <ChapterIcon
-                        icon={lastCardChapter.icon}
-                        emoji={lastCardChapter.emoji}
-                        className="size-3.5 text-muted-foreground"
-                      />
-                      <span className="truncate">{lastCardChapter.title}</span>
-                    </span>
-                  </>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="truncate font-heading text-sm font-semibold text-foreground group-hover:text-brand">
-                  <InlineCodeTitle text={lastCard.title} />
-                </span>
-                <DifficultyBadge
-                  difficulty={lastCard.difficulty}
-                  className="px-1.5 py-0 text-[10px]"
-                />
-              </div>
-            </div>
-            <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-brand">
-              <span className="hidden sm:inline">Resume</span>
-              <ArrowRight
-                className="size-4 transition-transform group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </span>
-          </Link>
-        )}
-
-        <div className="mt-5 flex flex-wrap items-center gap-2.5">
-          {!lastCard && orderedCards[0] && (
+        <div className="flex flex-wrap items-center gap-3">
+          {lastArticle ? (
             <Button asChild size="sm">
               <Link
-                to="/$hb/t/$cardId"
-                params={{ hb: handbook.id, cardId: orderedCards[0].id }}
+                to="/$hb/a/$articleId"
+                params={{ hb: handbook.id, articleId: lastArticle.id }}
+                data-slot="continue-card"
               >
-                <span>Start studying</span>
+                <History className="size-4" aria-hidden="true" />
+                <span>
+                  Resume
+                  {lastArticleChapter ? ` · ${lastArticleChapter.title}` : ""}
+                </span>
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
             </Button>
+          ) : (
+            orderedArticles[0] && (
+              <Button asChild size="sm">
+                <Link
+                  to="/$hb/a/$articleId"
+                  params={{
+                    hb: handbook.id,
+                    articleId: orderedArticles[0].id,
+                  }}
+                >
+                  <span>Start reading</span>
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            )
           )}
 
           <Button asChild variant="outline" size="sm">
@@ -146,134 +116,57 @@ export function HandbookHome({ bundle }: HandbookHomeProps) {
         </div>
       </section>
 
-      {mostAskedCards.length > 0 && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 font-heading text-lg font-semibold tracking-tight">
-              <Flame
-                className="size-4 text-[var(--medium)]"
-                aria-hidden="true"
-              />
-              <span>Most Asked</span>
-            </h2>
-            <span className="font-mono text-xs text-text-faint">
-              High-frequency interview topics
-            </span>
-          </div>
-
-          <div
-            data-slot="most-asked-strip"
-            className="flex snap-x gap-3 overflow-x-auto pb-2"
-          >
-            {mostAskedCards.map((card) => {
-              const ch = handbook.chapters.find((c) => c.slug === card.chapter)
-              const cardStatus = statusMap[card.id]
-              return (
-                <Link
-                  key={card.id}
-                  to="/$hb/t/$cardId"
-                  params={{ hb: handbook.id, cardId: card.id }}
-                  className="group flex max-w-[290px] min-w-[240px] shrink-0 snap-start flex-col justify-between gap-2.5 rounded-xl border border-border bg-surface p-3.5 shadow-(--shadow-card) transition-all duration-(--duration-base) hover:border-[var(--accent-ring)] hover:shadow-(--shadow-card-hover)"
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <DifficultyBadge
-                        difficulty={card.difficulty}
-                        className="px-2 py-0 text-[10px]"
-                      />
-                      <span
-                        className={cn(
-                          "size-2 rounded-full",
-                          cardStatus === "known"
-                            ? "bg-[var(--easy)]"
-                            : cardStatus === "revisit"
-                              ? "bg-[var(--medium)]"
-                              : "bg-border"
-                        )}
-                        title={cardStatus ?? "Untouched"}
-                      />
-                    </div>
-                    <h3 className="line-clamp-2 font-heading text-sm leading-snug font-semibold text-foreground group-hover:text-brand">
-                      <InlineCodeTitle text={card.title} />
-                    </h3>
-                  </div>
-
-                  <div className="flex items-center justify-between font-mono text-[11px] text-text-faint">
-                    <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
-                      {ch ? (
-                        <>
-                          <ChapterIcon
-                            icon={ch.icon}
-                            emoji={ch.emoji}
-                            className="size-3.5 text-muted-foreground"
-                          />
-                          <span className="truncate">{ch.title}</span>
-                        </>
-                      ) : (
-                        card.chapter
-                      )}
-                    </span>
-                    <ArrowRight
-                      className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-brand"
-                      aria-hidden="true"
-                    />
-                  </div>
-                </Link>
-              )
-            })}
-          </div>
-        </section>
-      )}
-
       <section className="space-y-4">
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-heading text-lg font-semibold tracking-tight">
-            Chapters
-          </h2>
-          <span className="font-mono text-xs text-text-faint">
-            Pick a topic to browse cards
-          </span>
-        </div>
+        <h2 className="font-heading text-lg font-semibold tracking-tight">
+          Chapters
+        </h2>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          {handbook.chapters.map((chapter) => {
-            const chapterCards = getCardsForChapter(bundle, chapter.slug)
-            const counts = getProgressCounts(chapterCards, statusMap)
+          {handbook.chapters.map((chapter, idx) => {
+            const chapterArticles = getArticlesForChapter(bundle, chapter.slug)
+            const counts = getProgressCounts(chapterArticles, statusMap)
             return (
               <Link
                 key={chapter.slug}
                 to="/$hb/c/$chapter"
                 params={{ hb: handbook.id, chapter: chapter.slug }}
-                className="group flex flex-col justify-between rounded-xl border border-border bg-surface p-4 shadow-(--shadow-card) transition-all duration-(--duration-base) hover:border-[var(--accent-ring)] hover:shadow-(--shadow-card-hover)"
+                className="group flex flex-col justify-between gap-4 rounded-xl border border-border bg-surface p-5 transition-colors hover:border-[var(--accent-ring)]"
               >
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 text-xs text-text-faint">
                       <ChapterIcon
                         icon={chapter.icon}
                         emoji={chapter.emoji}
                         className="size-4 text-brand"
                       />
-                      <h3 className="font-heading text-base font-semibold tracking-tight group-hover:text-brand">
-                        {chapter.title}
-                      </h3>
+                      <span className="font-mono">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
                     </div>
                     <ArrowRight
                       className="size-4 text-text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-brand"
                       aria-hidden="true"
                     />
                   </div>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
+
+                  <h3 className="font-heading text-base font-semibold tracking-tight text-foreground group-hover:text-brand">
+                    {chapter.title}
+                  </h3>
+                  <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                     {chapter.description}
                   </p>
                 </div>
 
-                <div className="mt-4 space-y-1.5">
+                <div className="space-y-1.5">
                   <div className="flex items-center justify-between font-mono text-[11px] text-text-faint tabular-nums">
                     <span>
-                      {counts.total} {counts.total === 1 ? "card" : "cards"}
+                      {counts.total}{" "}
+                      {counts.total === 1 ? "article" : "articles"}
                     </span>
-                    <span>{counts.known} known</span>
+                    <span>
+                      {counts.completed}/{counts.total} done
+                    </span>
                   </div>
                   <Progress value={counts.percent} className="h-1" />
                 </div>
@@ -282,6 +175,47 @@ export function HandbookHome({ bundle }: HandbookHomeProps) {
           })}
         </div>
       </section>
+
+      {mostAskedArticles.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="font-heading text-lg font-semibold tracking-tight">
+            Popular &amp; Most Asked
+          </h2>
+
+          <div
+            data-slot="most-asked-strip"
+            className="divide-y divide-border/80 rounded-xl border border-border bg-surface"
+          >
+            {mostAskedArticles.map((article) => {
+              const ch = handbook.chapters.find(
+                (c) => c.slug === article.chapter
+              )
+              return (
+                <Link
+                  key={article.id}
+                  to="/$hb/a/$articleId"
+                  params={{ hb: handbook.id, articleId: article.id }}
+                  className="group flex items-center justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-surface-2/50"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="truncate font-heading text-sm font-semibold text-foreground group-hover:text-brand">
+                      <InlineCodeTitle text={article.title} />
+                    </div>
+                    <div className="font-mono text-xs text-text-faint">
+                      {ch?.title ?? article.chapter} · {article.difficulty} ·{" "}
+                      {article.readTime} min
+                    </div>
+                  </div>
+                  <ArrowRight
+                    className="size-4 shrink-0 text-text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-brand"
+                    aria-hidden="true"
+                  />
+                </Link>
+              )
+            })}
+          </div>
+        </section>
+      )}
     </div>
   )
 }

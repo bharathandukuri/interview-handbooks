@@ -1,17 +1,28 @@
 import { z } from "zod"
 import { create } from "zustand"
 import { createJSONStorage, persist } from "zustand/middleware"
-import type { CardStatus } from "../lib/types.ts"
+import type { ArticleStatus } from "../lib/types.ts"
 import { createSafeStorage } from "./storage.ts"
+
+function normalizeStatus(raw: unknown): ArticleStatus | undefined {
+  if (raw === "completed" || raw === "known") return "completed"
+  if (raw === "revisit") return "revisit"
+  return undefined
+}
 
 export const exportedProgressSchema = z.object({
   version: z.literal(1),
-  status: z.record(z.string(), z.enum(["known", "revisit"])),
+  status: z.record(z.string(), z.enum(["completed", "known", "revisit"])),
   bookmarks: z.array(z.string()),
   lastVisited: z.record(z.string(), z.string()),
 })
 
-export type ExportedProgress = z.infer<typeof exportedProgressSchema>
+export type ExportedProgress = {
+  version: 1
+  status: Record<string, ArticleStatus>
+  bookmarks: string[]
+  lastVisited: Record<string, string>
+}
 
 export function parseProgressBackup(
   raw: string
@@ -25,11 +36,20 @@ export function parseProgressBackup(
         error: validated.error.issues[0]?.message ?? "Invalid progress format",
       }
     }
+
+    const normalizedStatus: Record<string, ArticleStatus> = {}
+    for (const [k, v] of Object.entries(validated.data.status)) {
+      const s = normalizeStatus(v)
+      if (s) normalizedStatus[k] = s
+    }
+
     return {
       ok: true,
       data: {
-        ...validated.data,
+        version: 1,
+        status: normalizedStatus,
         bookmarks: Array.from(new Set(validated.data.bookmarks)),
+        lastVisited: validated.data.lastVisited,
       },
     }
   } catch (err) {
@@ -41,21 +61,21 @@ export function parseProgressBackup(
 }
 
 export interface ProgressState {
-  status: Record<string, CardStatus>
+  status: Record<string, ArticleStatus>
   bookmarks: string[]
   lastVisited: Record<string, string>
   revealed: Record<string, boolean>
-  setStatus: (cardId: string, status: CardStatus | undefined) => void
-  toggleBookmark: (cardId: string) => void
-  setLastVisited: (handbookId: string, cardId: string) => void
-  setRevealed: (cardId: string, revealed: boolean) => void
+  setStatus: (articleId: string, status: ArticleStatus | undefined) => void
+  toggleBookmark: (articleId: string) => void
+  setLastVisited: (handbookId: string, articleId: string) => void
+  setRevealed: (key: string, revealed: boolean) => void
   exportJSON: () => string
   importJSON: (raw: string) => { ok: true } | { ok: false; error: string }
   reset: () => void
 }
 
 const DEFAULT_PERSISTED = {
-  status: {} as Record<string, CardStatus>,
+  status: {} as Record<string, ArticleStatus>,
   bookmarks: [] as string[],
   lastVisited: {} as Record<string, string>,
 }
@@ -66,43 +86,43 @@ export const useProgressStore = create<ProgressState>()(
       ...DEFAULT_PERSISTED,
       revealed: {},
 
-      setStatus: (cardId, nextStatus) =>
+      setStatus: (articleId, nextStatus) =>
         set((state) => {
           const next = { ...state.status }
           if (nextStatus === undefined) {
-            delete next[cardId]
+            delete next[articleId]
           } else {
-            next[cardId] = nextStatus
+            next[articleId] = nextStatus
           }
           return { status: next }
         }),
 
-      toggleBookmark: (cardId) =>
+      toggleBookmark: (articleId) =>
         set((state) => {
-          const exists = state.bookmarks.includes(cardId)
+          const exists = state.bookmarks.includes(articleId)
           return {
             bookmarks: exists
-              ? state.bookmarks.filter((id) => id !== cardId)
-              : [...state.bookmarks, cardId],
+              ? state.bookmarks.filter((id) => id !== articleId)
+              : [...state.bookmarks, articleId],
           }
         }),
 
-      setLastVisited: (handbookId, cardId) =>
+      setLastVisited: (handbookId, articleId) =>
         set((state) => {
-          if (state.lastVisited[handbookId] === cardId) return state
+          if (state.lastVisited[handbookId] === articleId) return state
           return {
             lastVisited: {
               ...state.lastVisited,
-              [handbookId]: cardId,
+              [handbookId]: articleId,
             },
           }
         }),
 
-      setRevealed: (cardId, isRevealed) =>
+      setRevealed: (key, isRevealed) =>
         set((state) => ({
           revealed: {
             ...state.revealed,
-            [cardId]: isRevealed,
+            [key]: isRevealed,
           },
         })),
 
@@ -148,11 +168,16 @@ export const useProgressStore = create<ProgressState>()(
         lastVisited: state.lastVisited,
       }),
       migrate: (persistedState) => {
-        const raw = (persistedState ?? {}) as Partial<ProgressState>
-        const status: Record<string, CardStatus> = {}
+        const raw = (persistedState ?? {}) as Partial<{
+          status: Record<string, unknown>
+          bookmarks: unknown[]
+          lastVisited: Record<string, unknown>
+        }>
+        const status: Record<string, ArticleStatus> = {}
         if (raw.status && typeof raw.status === "object") {
           for (const [k, v] of Object.entries(raw.status)) {
-            if (v === "known" || v === "revisit") status[k] = v
+            const s = normalizeStatus(v)
+            if (s) status[k] = s
           }
         }
         const bookmarks = Array.isArray(raw.bookmarks)

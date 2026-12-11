@@ -1,5 +1,12 @@
 import type { ReactNode } from "react"
-import { AlertTriangle, Gauge, Lightbulb, Sparkles } from "lucide-react"
+import {
+  AlertOctagon,
+  AlertTriangle,
+  Gauge,
+  Info,
+  Lightbulb,
+  Sparkles,
+} from "lucide-react"
 import type { DirectiveVariant } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -24,28 +31,42 @@ const CALLOUT_CONFIG: Record<
     defaultTitle: "Tip",
     icon: Lightbulb,
     borderStyle: "border-l-[var(--easy)]",
-    bgStyle: "bg-[var(--easy-soft)]",
+    bgStyle: "bg-[color-mix(in_srgb,var(--easy-soft)_55%,transparent)]",
     accentColor: "text-[var(--easy)]",
+  },
+  note: {
+    defaultTitle: "Note",
+    icon: Info,
+    borderStyle: "border-l-[var(--accent)]",
+    bgStyle: "bg-[color-mix(in_srgb,var(--accent-soft)_55%,transparent)]",
+    accentColor: "text-[var(--accent)]",
   },
   pitfall: {
     defaultTitle: "Pitfall",
     icon: AlertTriangle,
     borderStyle: "border-l-[var(--hard)]",
-    bgStyle: "bg-[var(--hard-soft)]",
+    bgStyle: "bg-[color-mix(in_srgb,var(--hard-soft)_55%,transparent)]",
     accentColor: "text-[var(--hard)]",
+  },
+  warning: {
+    defaultTitle: "Warning",
+    icon: AlertOctagon,
+    borderStyle: "border-l-[var(--medium)]",
+    bgStyle: "bg-[color-mix(in_srgb,var(--medium-soft)_55%,transparent)]",
+    accentColor: "text-[var(--medium)]",
   },
   insight: {
     defaultTitle: "Insight",
     icon: Sparkles,
     borderStyle: "border-l-[var(--accent)]",
-    bgStyle: "bg-[var(--accent-soft)]",
+    bgStyle: "bg-[color-mix(in_srgb,var(--accent-soft)_55%,transparent)]",
     accentColor: "text-[var(--accent)]",
   },
   complexity: {
     defaultTitle: "Complexity",
     icon: Gauge,
     borderStyle: "border-l-[var(--medium)]",
-    bgStyle: "bg-[var(--medium-soft)]",
+    bgStyle: "bg-[color-mix(in_srgb,var(--medium-soft)_55%,transparent)]",
     accentColor: "text-[var(--medium)]",
   },
 }
@@ -60,7 +81,7 @@ export function Callout({ variant, title, children, className }: CalloutProps) {
       data-slot="callout"
       data-variant={variant}
       className={cn(
-        "my-4 rounded-xl border border-l-3 border-border px-4 py-3 text-sm leading-relaxed",
+        "my-4 rounded-r-lg border-l-3 px-4 py-3 text-sm leading-relaxed",
         config.borderStyle,
         config.bgStyle,
         className
@@ -68,14 +89,14 @@ export function Callout({ variant, title, children, className }: CalloutProps) {
     >
       <div
         className={cn(
-          "mb-1 flex items-center gap-2 font-semibold",
+          "mb-1 flex items-center gap-1.5 text-xs font-semibold tracking-wide",
           config.accentColor
         )}
       >
-        <Icon className="size-4 shrink-0" aria-hidden="true" />
+        <Icon className="size-3.5 shrink-0" aria-hidden="true" />
         <span>{heading}</span>
       </div>
-      <div className="text-foreground/95 [&>p]:my-1 [&>p:first-child]:mt-0 [&>p:last-child]:mb-0">
+      <div className="text-foreground/90 [&>p]:my-1 [&>p:first-child]:mt-0 [&>p:last-child]:mb-0">
         {children}
       </div>
     </aside>

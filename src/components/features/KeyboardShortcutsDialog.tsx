@@ -32,8 +32,8 @@ export function KeyboardShortcutsDialog({
             <span>Keyboard shortcuts</span>
           </DialogTitle>
           <DialogDescription>
-            Move through cards, track progress, and open search without leaving
-            your keyboard.
+            Move through articles, track progress, and open search without
+            leaving your keyboard.
           </DialogDescription>
         </DialogHeader>
 

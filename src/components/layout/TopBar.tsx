@@ -24,19 +24,19 @@ import {
 } from "@/components/ui/tooltip"
 import { appHotkeys, formatHotkeyLabel } from "@/lib/keyboard"
 import { stripInlineCode } from "@/lib/text"
-import type { Card, ChapterMeta, HandbookBundle } from "@/lib/types"
+import type { Article, ChapterMeta, HandbookBundle } from "@/lib/types"
 
 interface TopBarProps {
   bundle: HandbookBundle
   activeChapter?: ChapterMeta
-  activeCard?: Card
+  activeArticle?: Article
   sectionLabel?: string
 }
 
 export function TopBar({
   bundle,
   activeChapter,
-  activeCard,
+  activeArticle,
   sectionLabel,
 }: TopBarProps) {
   const { openPalette } = useCommandPalette()
@@ -44,7 +44,7 @@ export function TopBar({
   const formatForDisplay = useFormatForDisplay()
   const { handbook } = bundle
 
-  const isRootHome = !activeChapter && !activeCard && !sectionLabel
+  const isRootHome = !activeChapter && !activeArticle && !sectionLabel
   const shortcutLabel = formatHotkeyLabel(
     appHotkeys["palette.open"].hotkey ?? "Mod+K",
     formatForDisplay
@@ -66,7 +66,9 @@ export function TopBar({
         <Breadcrumb className="min-w-0">
           <BreadcrumbList className="flex-nowrap overflow-hidden">
             <BreadcrumbItem
-              className={activeCard ? "hidden sm:inline-flex" : "inline-flex"}
+              className={
+                activeArticle ? "hidden sm:inline-flex" : "inline-flex"
+              }
             >
               {isRootHome ? (
                 <BreadcrumbPage className="truncate font-heading font-medium">
@@ -99,10 +101,12 @@ export function TopBar({
             {activeChapter && !sectionLabel && (
               <Fragment>
                 <BreadcrumbSeparator
-                  className={activeCard ? "hidden sm:inline-flex" : undefined}
+                  className={
+                    activeArticle ? "hidden sm:inline-flex" : undefined
+                  }
                 />
                 <BreadcrumbItem className="min-w-0">
-                  {activeCard ? (
+                  {activeArticle ? (
                     <BreadcrumbLink asChild>
                       <Link
                         to="/$hb/c/$chapter"
@@ -134,12 +138,12 @@ export function TopBar({
               </Fragment>
             )}
 
-            {activeCard && (
+            {activeArticle && (
               <Fragment>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem className="min-w-0">
                   <BreadcrumbPage className="max-w-[145px] truncate font-medium sm:max-w-[260px] lg:max-w-[360px]">
-                    {stripInlineCode(activeCard.title)}
+                    {stripInlineCode(activeArticle.title)}
                   </BreadcrumbPage>
                 </BreadcrumbItem>
               </Fragment>

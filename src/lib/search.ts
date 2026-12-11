@@ -17,15 +17,18 @@ export interface SearchMatchResult<T extends SearchEntry = SearchEntry> {
   titleSegments: HighlightSegment[]
   chapterSegments: HighlightSegment[]
   matchedTags: Array<{ tag: string; segments: HighlightSegment[] }>
+  matchedSection: HighlightSegment[] | null
   bodySnippet: HighlightSegment[] | null
 }
 
 export const SEARCH_FUSE_OPTIONS: IFuseOptions<IndexedSearchEntry> = {
   keys: [
-    { name: "plainTitle", weight: 0.5 },
-    { name: "tags", weight: 0.2 },
-    { name: "searchText", weight: 0.2 },
-    { name: "chapterTitle", weight: 0.1 },
+    { name: "plainTitle", weight: 0.45 },
+    { name: "sectionTitles", weight: 0.2 },
+    { name: "tags", weight: 0.15 },
+    { name: "summary", weight: 0.1 },
+    { name: "searchText", weight: 0.15 },
+    { name: "chapterTitle", weight: 0.05 },
   ],
   threshold: 0.35,
   ignoreLocation: true,
@@ -146,7 +149,6 @@ export function getSearchSnippet(
     sliceStart = Math.max(0, sliceEnd - maxLength)
   }
 
-  //Snap snippet start forward to a word boundary unless it cuts the match
   if (sliceStart > 0) {
     const spaceIdx = searchText.indexOf(" ", sliceStart)
     if (spaceIdx !== -1 && spaceIdx < firstStart) {
@@ -214,6 +216,7 @@ export function searchEntries<T extends SearchEntry>(
       ],
       chapterSegments: [{ text: item.chapterTitle, highlighted: false }],
       matchedTags: [],
+      matchedSection: null,
       bodySnippet: null,
     }))
   }
@@ -222,6 +225,9 @@ export function searchEntries<T extends SearchEntry>(
     const matches = result.matches ?? []
     const titleMatch = matches.find((m) => m.key === "plainTitle")
     const chapterMatch = matches.find((m) => m.key === "chapterTitle")
+    const sectionMatch = matches.find(
+      (m) => m.key === "sectionTitles" && typeof m.refIndex === "number"
+    )
     const bodyMatch = matches.find((m) => m.key === "searchText")
     const tagMatches = matches.filter(
       (m) => m.key === "tags" && typeof m.refIndex === "number"
@@ -243,6 +249,14 @@ export function searchEntries<T extends SearchEntry>(
         (t): t is { tag: string; segments: HighlightSegment[] } => t !== null
       )
 
+    const matchedSectionText =
+      sectionMatch && typeof sectionMatch.refIndex === "number"
+        ? result.item.sectionTitles[sectionMatch.refIndex]
+        : undefined
+    const matchedSection = matchedSectionText
+      ? getMatchRanges(matchedSectionText, sectionMatch?.indices)
+      : null
+
     const bodySnippet =
       bodyMatch && !titleMatch
         ? getSearchSnippet(result.item.searchText, bodyMatch.indices)
@@ -254,6 +268,7 @@ export function searchEntries<T extends SearchEntry>(
       titleSegments,
       chapterSegments,
       matchedTags,
+      matchedSection,
       bodySnippet,
     }
   })

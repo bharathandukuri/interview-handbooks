@@ -3,12 +3,12 @@ import { CheckCircle2, RotateCcw } from "lucide-react"
 import { motion } from "motion/react"
 import { Kbd } from "@/components/ui/kbd"
 import { appHotkeys } from "@/lib/keyboard"
-import type { CardStatus } from "@/lib/types"
+import type { ArticleStatus } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 interface StatusToggleProps {
-  status?: CardStatus
-  onChange: (nextStatus: CardStatus | undefined) => void
+  status?: ArticleStatus
+  onChange: (nextStatus: ArticleStatus | undefined) => void
   showHotkeys?: boolean
   size?: "sm" | "default"
   className?: string
@@ -22,9 +22,13 @@ export function StatusToggle({
   className,
 }: StatusToggleProps) {
   const formatForDisplay = useFormatForDisplay()
-  const knownKey = formatForDisplay(appHotkeys["card.known"].hotkey ?? "K")
-  const revisitKey = formatForDisplay(appHotkeys["card.revisit"].hotkey ?? "R")
-  const isKnown = status === "known"
+  const completeKey = formatForDisplay(
+    appHotkeys["article.complete"].hotkey ?? "C"
+  )
+  const revisitKey = formatForDisplay(
+    appHotkeys["article.revisit"].hotkey ?? "R"
+  )
+  const isCompleted = status === "completed"
   const isRevisit = status === "revisit"
 
   const buttonPadding =
@@ -34,27 +38,27 @@ export function StatusToggle({
     <div
       role="group"
       data-slot="status-toggle"
-      aria-label="Card mastery status"
+      aria-label="Article completion status"
       className={cn("inline-flex items-center gap-1.5", className)}
     >
       <motion.button
         type="button"
         whileTap={{ scale: 0.98 }}
         transition={{ duration: 0.12, ease: [0.2, 0.8, 0.2, 1] }}
-        aria-pressed={isKnown}
-        onClick={() => onChange(isKnown ? undefined : "known")}
+        aria-pressed={isCompleted}
+        onClick={() => onChange(isCompleted ? undefined : "completed")}
         className={cn(
           "inline-flex items-center gap-1.5 rounded-lg border font-medium transition-colors duration-(--duration-fast) outline-none",
           buttonPadding,
-          isKnown
+          isCompleted
             ? "border-[color-mix(in_srgb,var(--easy)_55%,transparent)] bg-[var(--easy-soft)] text-[var(--easy)]"
             : "border-border bg-surface-2 text-muted-foreground hover:border-border hover:text-foreground"
         )}
       >
         <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
-        <span>Known</span>
+        <span>Completed</span>
         {showHotkeys && (
-          <Kbd className="hidden opacity-80 sm:inline-flex">{knownKey}</Kbd>
+          <Kbd className="hidden opacity-80 sm:inline-flex">{completeKey}</Kbd>
         )}
       </motion.button>
 

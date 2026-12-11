@@ -11,16 +11,16 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import type { CardFilterSearch } from "@/lib/search-params"
+import type { ArticleFilterSearch } from "@/lib/search-params"
 import type { Difficulty } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 interface FilterBarProps {
-  filters: CardFilterSearch
+  filters: ArticleFilterSearch
   availableTags: string[]
   totalCount: number
   visibleCount: number
-  onChange: (next: CardFilterSearch) => void
+  onChange: (next: ArticleFilterSearch) => void
 }
 
 const DIFFICULTIES: Array<{ value: Difficulty; label: string; dot: string }> = [
@@ -30,32 +30,30 @@ const DIFFICULTIES: Array<{ value: Difficulty; label: string; dot: string }> = [
 ]
 
 const STATUS_LABELS: Record<string, string> = {
-  all: "All statuses",
+  all: "Status",
   untouched: "Untouched",
   revisit: "Revisit",
-  known: "Known",
+  completed: "Completed",
 }
 
-const TYPE_LABELS: Record<string, string> = {
-  all: "All types",
-  concept: "Lesson",
-  compare: "Compare",
-  predict: "Predict",
-  pitfall: "Pitfall",
-  question: "Question",
-  problem: "Problem",
+const KIND_LABELS: Record<string, string> = {
+  all: "Type",
+  article: "Articles",
+  problem: "Problems",
 }
 
 const SORT_LABELS: Record<string, string> = {
-  order: "Default order",
+  order: "Order",
   difficulty: "Difficulty",
-  alpha: "Title (A–Z)",
+  alpha: "A–Z",
 }
 
-export function cleanSearchParams(next: CardFilterSearch): CardFilterSearch {
+export function cleanSearchParams(
+  next: ArticleFilterSearch
+): ArticleFilterSearch {
   return {
     difficulty: next.difficulty,
-    type: next.type && next.type !== "all" ? next.type : undefined,
+    kind: next.kind && next.kind !== "all" ? next.kind : undefined,
     tag: next.tag || undefined,
     status: next.status && next.status !== "all" ? next.status : undefined,
     mostAsked: next.mostAsked ? true : undefined,
@@ -78,11 +76,11 @@ export function FilterBar({
     : []
 
   const activeStatus = filters.status ?? "all"
-  const activeType = filters.type ?? "all"
+  const activeKind = filters.kind ?? "all"
   const activeSort = filters.sort ?? "order"
   const hasActiveFilters = Boolean(
     filters.difficulty ||
-    (filters.type && filters.type !== "all") ||
+    (filters.kind && filters.kind !== "all") ||
     selectedTags.length > 0 ||
     (filters.status && filters.status !== "all") ||
     filters.mostAsked ||
@@ -108,10 +106,9 @@ export function FilterBar({
   return (
     <div
       data-slot="filter-bar"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-3 shadow-(--shadow-card)"
+      className="flex flex-wrap items-center justify-between gap-2.5"
     >
-      <div className="flex flex-wrap items-center gap-2">
-        {/* Difficulty chips */}
+      <div className="flex flex-wrap items-center gap-1.5">
         <ToggleGroup
           type="single"
           variant="outline"
@@ -143,62 +140,48 @@ export function FilterBar({
           ))}
         </ToggleGroup>
 
-        {/* Card type filter */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
-              variant={activeType !== "all" ? "secondary" : "outline"}
+              variant={activeKind !== "all" ? "secondary" : "outline"}
               size="sm"
-              className="h-8 gap-1.5 px-2.5 text-xs"
+              className="h-8 gap-1 px-2.5 text-xs"
             >
-              <span>{TYPE_LABELS[activeType]}</span>
+              <span>{KIND_LABELS[activeKind]}</span>
               <ChevronDown
                 className="size-3 text-muted-foreground"
                 aria-hidden="true"
               />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-44">
-            <DropdownMenuLabel>Card type</DropdownMenuLabel>
+          <DropdownMenuContent align="start" className="w-40">
+            <DropdownMenuLabel>Content type</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuRadioGroup
-              value={activeType}
+              value={activeKind}
               onValueChange={(value) =>
                 onChange(
                   cleanSearchParams({
                     ...filters,
-                    type: value as CardFilterSearch["type"],
+                    kind: value as ArticleFilterSearch["kind"],
                   })
                 )
               }
             >
               <DropdownMenuRadioItem value="all">
-                All types
+                All content
               </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="concept">
-                Lesson (Concept)
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="compare">
-                Compare
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="predict">
-                Predict
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="pitfall">
-                Pitfall
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="question">
-                Question
+              <DropdownMenuRadioItem value="article">
+                Articles
               </DropdownMenuRadioItem>
               <DropdownMenuRadioItem value="problem">
-                Problem
+                Problems
               </DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {/* Multi-select Tags dropdown */}
         {availableTags.length > 0 && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -206,18 +189,18 @@ export function FilterBar({
                 type="button"
                 variant={selectedTags.length > 0 ? "secondary" : "outline"}
                 size="sm"
-                className="h-8 gap-1.5 px-2.5 text-xs"
+                className="h-8 gap-1 px-2.5 text-xs"
               >
                 <Tag
-                  className="size-3.5 text-muted-foreground"
+                  className="size-3 text-muted-foreground"
                   aria-hidden="true"
                 />
                 <span>
                   {selectedTags.length === 0
-                    ? "Tags"
+                    ? "Topic"
                     : selectedTags.length === 1
-                      ? `#${selectedTags[0]}`
-                      : `Tags (${selectedTags.length})`}
+                      ? selectedTags[0]
+                      : `Topics (${selectedTags.length})`}
                 </span>
                 <ChevronDown
                   className="size-3 text-muted-foreground"
@@ -226,7 +209,7 @@ export function FilterBar({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-48">
-              <DropdownMenuLabel>Filter by tags</DropdownMenuLabel>
+              <DropdownMenuLabel>Filter by topic</DropdownMenuLabel>
               <DropdownMenuSeparator />
               {availableTags.map((tag) => (
                 <DropdownMenuCheckboxItem
@@ -236,7 +219,7 @@ export function FilterBar({
                     handleToggleTag(tag, checked === true)
                   }
                 >
-                  <span className="font-mono text-xs">#{tag}</span>
+                  <span className="text-xs">{tag}</span>
                 </DropdownMenuCheckboxItem>
               ))}
               {selectedTags.length > 0 && (
@@ -251,7 +234,7 @@ export function FilterBar({
                     }
                   >
                     <span className="text-xs text-muted-foreground">
-                      Clear tags
+                      Clear topics
                     </span>
                   </DropdownMenuCheckboxItem>
                 </>
@@ -260,14 +243,13 @@ export function FilterBar({
           </DropdownMenu>
         )}
 
-        {/* Status filter */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
               variant={activeStatus !== "all" ? "secondary" : "outline"}
               size="sm"
-              className="h-8 gap-1.5 px-2.5 text-xs"
+              className="h-8 gap-1 px-2.5 text-xs"
             >
               <span>{STATUS_LABELS[activeStatus]}</span>
               <ChevronDown
@@ -276,8 +258,8 @@ export function FilterBar({
               />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-44">
-            <DropdownMenuLabel>Study status</DropdownMenuLabel>
+          <DropdownMenuContent align="start" className="w-40">
+            <DropdownMenuLabel>Status</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuRadioGroup
               value={activeStatus}
@@ -285,7 +267,7 @@ export function FilterBar({
                 onChange(
                   cleanSearchParams({
                     ...filters,
-                    status: value as CardFilterSearch["status"],
+                    status: value as ArticleFilterSearch["status"],
                   })
                 )
               }
@@ -299,12 +281,13 @@ export function FilterBar({
               <DropdownMenuRadioItem value="revisit">
                 Revisit
               </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="known">Known</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="completed">
+                Completed
+              </DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {/* Most asked toggle */}
         <Button
           type="button"
           variant={filters.mostAsked ? "secondary" : "outline"}
@@ -319,14 +302,14 @@ export function FilterBar({
             )
           }
           className={cn(
-            "h-8 gap-1.5 px-2.5 text-xs",
+            "h-8 gap-1 px-2.5 text-xs",
             filters.mostAsked &&
               "border-[color-mix(in_srgb,var(--accent-2)_45%,transparent)] bg-[color-mix(in_srgb,var(--accent-2)_14%,transparent)] text-foreground"
           )}
         >
           <Flame
             className={cn(
-              "size-3.5",
+              "size-3",
               filters.mostAsked
                 ? "text-[var(--medium)]"
                 : "text-muted-foreground"
@@ -336,24 +319,23 @@ export function FilterBar({
           <span>Most asked</span>
         </Button>
 
-        {/* Sort selector */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
               variant={activeSort !== "order" ? "secondary" : "outline"}
               size="sm"
-              className="h-8 gap-1.5 px-2.5 text-xs"
+              className="h-8 gap-1 px-2.5 text-xs"
             >
               <ArrowUpDown
-                className="size-3.5 text-muted-foreground"
+                className="size-3 text-muted-foreground"
                 aria-hidden="true"
               />
               <span>{SORT_LABELS[activeSort]}</span>
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-44">
-            <DropdownMenuLabel>Sort cards</DropdownMenuLabel>
+          <DropdownMenuContent align="start" className="w-40">
+            <DropdownMenuLabel>Sort</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuRadioGroup
               value={activeSort}
@@ -361,13 +343,13 @@ export function FilterBar({
                 onChange(
                   cleanSearchParams({
                     ...filters,
-                    sort: value as CardFilterSearch["sort"],
+                    sort: value as ArticleFilterSearch["sort"],
                   })
                 )
               }
             >
               <DropdownMenuRadioItem value="order">
-                Default order
+                Curriculum order
               </DropdownMenuRadioItem>
               <DropdownMenuRadioItem value="difficulty">
                 Difficulty

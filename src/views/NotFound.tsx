@@ -11,7 +11,7 @@ interface NotFoundProps {
 
 export function NotFound({
   title = "Page not found",
-  message = "The page, chapter, or card you requested does not exist in this handbook.",
+  message = "The page, chapter, or article you requested does not exist in this handbook.",
   handbookId,
 }: NotFoundProps) {
   const defaultHb = handbookId ?? getHandbooksMeta()[0]?.id

@@ -1,185 +1,187 @@
-import type { Card } from "@/lib/types"
+import type { Article, ArticleBlock } from "@/lib/types"
 
-export const KIT_SAMPLE_CARDS: Card[] = [
+export const KIT_SAMPLE_BLOCKS: ArticleBlock[] = [
   {
-    id: "kit.demo.question-demo",
-    handbook: "kit",
-    chapter: "demo",
-    order: 1,
-    type: "question",
-    title: "Pass by object reference vs pass by value?",
-    difficulty: "easy",
-    tags: ["memory", "references"],
-    mostAsked: true,
-    readTime: 2,
-    related: ["kit.demo.pitfall-demo", "kit.demo.predict-options"],
-    revision: ["Names bind to object references rather than copying values"],
-    sections: {
-      answer:
-        '<p>Passing an argument binds the parameter name to the <strong>same object reference</strong>. Reassigning the parameter inside a function only moves that local name, while mutating a shared container affects the caller.</p><div data-callout="insight" data-callout-title="Interview insight"><p>Clarify the difference between <code>rebinding</code> a parameter and <code>mutating</code> the object it points to.</p></div>',
-      why: "<p>Verifies mental model of call frames, aliasing, and unintended side effects.</p>",
-      followUps:
-        "<ul><li>When should a function return a new collection instead of mutating in place?</li><li>How does shallow copy differ from deep copy?</li></ul>",
-      code: '<div data-code-block="" data-lang="typescript" data-lines="4"><pre class="shiki shiki-themes github-dark github-light" style="--shiki-dark:#e1e4e8;--shiki-light:#24292e;--shiki-dark-bg:#24292e;--shiki-light-bg:#fff" tabindex="0"><code><span class="line"><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">function</span><span style="--shiki-dark:#B392F0;--shiki-light:#6F42C1"> appendItem</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">(</span><span style="--shiki-dark:#FFAB70;--shiki-light:#E36209">items</span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">:</span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5"> number</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">[], </span><span style="--shiki-dark:#FFAB70;--shiki-light:#E36209">value</span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">:</span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5"> number</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">) {</span></span>\n<span class="line"><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">  items.</span><span style="--shiki-dark:#B392F0;--shiki-light:#6F42C1">push</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">(value);</span></span>\n<span class="line"><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">  return</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E"> items;</span></span>\n<span class="line"><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">}</span></span></code></pre></div>',
-    },
-    meta: {},
-    searchText: "Pass by object reference vs pass by value",
+    id: "kit-b1",
+    kind: "prose",
+    html: "<p>Each section inside an article holds <code>m</code> typed blocks — prose, example code with output, callouts, comparisons, trap-vs-fix cards, output predictions, and interview Q&amp;A.</p>",
   },
   {
-    id: "kit.demo.concept-demo",
-    handbook: "kit",
-    chapter: "demo",
-    order: 2,
-    type: "concept",
-    title: "Sliding window pattern in 60 seconds",
-    difficulty: "medium",
-    tags: ["algorithms", "two-pointers"],
-    mostAsked: false,
-    readTime: 1,
-    related: ["kit.demo.problem-demo"],
-    revision: [
-      "Expand right pointer, shrink left when window invariant breaks",
-    ],
-    sections: {
-      body: '<p>Keep two pointers <code>left</code> and <code>right</code> defining a contiguous subarray. Expand <code>right</code> to include new elements, and advance <code>left</code> whenever the window constraint is violated.</p><div data-callout="tip" data-callout-title="Pro tip"><p>Press <kbd data-kbd="">K</kbd> to mark known or <kbd data-kbd="">R</kbd> to flag for revisit while focusing any card.</p></div><div data-callout="complexity"><p>Each element enters and leaves the window at most once, keeping total time <code>O(n)</code>.</p></div>',
-    },
-    meta: {},
-    searchText: "Sliding window pattern",
+    id: "kit-b2",
+    kind: "code",
+    title: "Sliding Window Example",
+    language: "python",
+    rawCode: `def max_window_sum(nums: list[int], k: int) -> int:
+    window = sum(nums[:k])
+    best = window
+    for i in range(k, len(nums)):
+        window += nums[i] - nums[i - k]
+        best = max(best, window)
+    return best
+
+print(max_window_sum([2, 1, 5, 1, 3, 2], 3))`,
+    html: '<pre class="shiki shiki-themes github-dark github-light" style="--shiki-dark:#e1e4e8;--shiki-light:#24292e" tabindex="0"><code><span class="line"><span>def max_window_sum(nums: list[int], k: int) -> int:</span></span>\n<span class="line"><span>    window = sum(nums[:k])</span></span>\n<span class="line"><span>    best = window</span></span>\n<span class="line"><span>    for i in range(k, len(nums)):</span></span>\n<span class="line"><span>        window += nums[i] - nums[i - k]</span></span>\n<span class="line"><span>        best = max(best, window)</span></span>\n<span class="line"><span>    return best</span></span>\n<span class="line"><span></span></span>\n<span class="line"><span>print(max_window_sum([2, 1, 5, 1, 3, 2], 3))</span></span></code></pre>',
+    outputHtml: "<pre><code>9</code></pre>",
+    outputText: "9",
+    captionHtml:
+      "<p>Maintains a running sum in <code>O(n)</code> time and <code>O(1)</code> space.</p>",
   },
   {
-    id: "kit.demo.predict-options",
-    handbook: "kit",
-    chapter: "demo",
-    order: 3,
-    type: "predict",
-    title: "Predict output: multiple choice variant",
-    difficulty: "easy",
-    tags: ["closures", "scoping"],
-    mostAsked: false,
-    readTime: 1,
-    related: [],
-    revision: [],
-    sections: {
-      code: '<div data-code-block="" data-lang="javascript" data-lines="4"><pre class="shiki shiki-themes github-dark github-light" style="--shiki-dark:#e1e4e8;--shiki-light:#24292e;--shiki-dark-bg:#24292e;--shiki-light-bg:#fff" tabindex="0"><code><span class="line"><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">const</span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5"> nums</span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49"> =</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E"> [</span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5">1</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">, </span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5">2</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">, </span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5">3</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">];</span></span>\n<span class="line"><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">const</span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5"> copy</span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49"> =</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E"> nums;</span></span>\n<span class="line"><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">copy.</span><span style="--shiki-dark:#B392F0;--shiki-light:#6F42C1">push</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">(</span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5">4</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">);</span></span>\n<span class="line"><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">console.</span><span style="--shiki-dark:#B392F0;--shiki-light:#6F42C1">log</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">(nums.</span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5">length</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">, copy.</span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5">length</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">);</span></span></code></pre></div>',
-      output: "<pre><code>4 4</code></pre>",
-      explanation:
-        "<p><code>copy</code> holds a reference to the same array instance as <code>nums</code>, so pushing into <code>copy</code> mutates the underlying array.</p>",
-    },
-    meta: {
-      options: ["3 4", "4 4", "3 3", "TypeError"],
-      answer: 1,
-      outputText: "4 4",
-    },
-    searchText: "Predict output multiple choice",
-  },
-  {
-    id: "kit.demo.predict-reveal",
-    handbook: "kit",
-    chapter: "demo",
-    order: 4,
-    type: "predict",
-    title: "Predict output: show-output button variant",
-    difficulty: "medium",
-    tags: ["async", "event-loop"],
-    mostAsked: false,
-    readTime: 1,
-    related: [],
-    revision: [],
-    sections: {
-      code: '<div data-code-block="" data-lang="javascript" data-lines="4"><pre class="shiki shiki-themes github-dark github-light" style="--shiki-dark:#e1e4e8;--shiki-light:#24292e;--shiki-dark-bg:#24292e;--shiki-light-bg:#fff" tabindex="0"><code><span class="line"><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">console.</span><span style="--shiki-dark:#B392F0;--shiki-light:#6F42C1">log</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">(</span><span style="--shiki-dark:#9ECBFF;--shiki-light:#032F62">"A"</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">);</span></span>\n<span class="line"><span style="--shiki-dark:#B392F0;--shiki-light:#6F42C1">setTimeout</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">(() </span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">=&gt;</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E"> console.</span><span style="--shiki-dark:#B392F0;--shiki-light:#6F42C1">log</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">(</span><span style="--shiki-dark:#9ECBFF;--shiki-light:#032F62">"B"</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">), </span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5">0</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">);</span></span>\n<span class="line"><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5">Promise</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">.</span><span style="--shiki-dark:#B392F0;--shiki-light:#6F42C1">resolve</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">().</span><span style="--shiki-dark:#B392F0;--shiki-light:#6F42C1">then</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">(() </span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">=&gt;</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E"> console.</span><span style="--shiki-dark:#B392F0;--shiki-light:#6F42C1">log</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">(</span><span style="--shiki-dark:#9ECBFF;--shiki-light:#032F62">"C"</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">));</span></span>\n<span class="line"><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">console.</span><span style="--shiki-dark:#B392F0;--shiki-light:#6F42C1">log</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">(</span><span style="--shiki-dark:#9ECBFF;--shiki-light:#032F62">"D"</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">);</span></span></code></pre></div>',
-      output: "<pre><code>A\nD\nC\nB</code></pre>",
-      explanation:
-        "<p>Synchronous code runs first (<code>A</code>, <code>D</code>), then the microtask queue drains (<code>C</code>), and finally the macrotask timer runs (<code>B</code>).</p>",
-    },
-    meta: {
-      outputText: "A\nD\nC\nB",
-    },
-    searchText: "Predict output microtask macrotask",
-  },
-  {
-    id: "kit.demo.compare-demo",
-    handbook: "kit",
-    chapter: "demo",
-    order: 5,
-    type: "compare",
+    id: "kit-b3",
+    kind: "compare",
     title: "Dynamic Array vs Linked List",
+    left: "Dynamic Array",
+    right: "Linked List",
+    tableHtml: "",
+    tableHeaders: ["Dimension", "Dynamic Array", "Linked List"],
+    tableRows: [
+      ["Random index", "<code>O(1)</code>", "<code>O(n)</code>"],
+      ["Cache locality", "Contiguous memory", "Pointer chasing per node"],
+    ],
+    verdictHtml:
+      "<p>Prefer dynamic arrays for sequential scans and random access.</p>",
+  },
+  {
+    id: "kit-b4",
+    kind: "pitfall",
+    title: "Mutating a list while iterating",
+    trapHtml:
+      '<div data-code-block="" data-lang="python" data-lines="3"><pre class="shiki shiki-themes github-dark github-light" style="--shiki-dark:#e1e4e8;--shiki-light:#24292e" tabindex="0"><code><span class="line"><span>for x in nums:</span></span>\n<span class="line"><span>    if x % 2 == 0:</span></span>\n<span class="line"><span>        nums.remove(x)</span></span></code></pre></div>',
+    fixHtml:
+      '<div data-code-block="" data-lang="python" data-lines="1"><pre class="shiki shiki-themes github-dark github-light" style="--shiki-dark:#e1e4e8;--shiki-light:#24292e" tabindex="0"><code><span class="line"><span>nums = [x for x in nums if x % 2 != 0]</span></span></code></pre></div>',
+    whyHtml:
+      "<p>Removing items shifts subsequent indices left, causing the iterator to skip elements.</p>",
+  },
+  {
+    id: "kit-b5",
+    kind: "predict",
+    title: "Check your intuition",
+    codeHtml:
+      '<div data-code-block="" data-lang="python" data-lines="4"><pre class="shiki shiki-themes github-dark github-light" style="--shiki-dark:#e1e4e8;--shiki-light:#24292e" tabindex="0"><code><span class="line"><span>a = [1, 2]</span></span>\n<span class="line"><span>b = a</span></span>\n<span class="line"><span>b.append(3)</span></span>\n<span class="line"><span>print(len(a), len(b))</span></span></code></pre></div>',
+    outputHtml: "<pre><code>3 3</code></pre>",
+    outputText: "3 3",
+    options: ["2 3", "3 3", "2 2", "TypeError"],
+    answer: 1,
+    explanationHtml:
+      "<p><code>a</code> and <code>b</code> reference the exact same list object.</p>",
+  },
+  {
+    id: "kit-b6",
+    kind: "qa",
+    question: "Pass by object reference vs pass by value?",
     difficulty: "easy",
-    tags: ["data-structures", "complexity"],
-    mostAsked: true,
-    readTime: 2,
-    related: [],
-    revision: ["Dynamic arrays win on cache locality and O(1) indexing"],
-    sections: {
-      table: "",
-      verdict:
-        "<p>Default to a dynamic array for nearly all workloads unless you hold direct node pointers and do frequent middle splices.</p>",
-    },
-    meta: {
-      left: "Dynamic Array",
-      right: "Linked List",
-      tableHeaders: ["Dimension", "Dynamic Array", "Linked List"],
-      tableRows: [
-        ["Random index", "<code>O(1)</code>", "<code>O(n)</code>"],
-        ["Cache locality", "Contiguous memory", "Pointer chasing per node"],
-        [
-          "Memory overhead",
-          "Small growth buffer",
-          "Extra pointer(s) per element",
-        ],
-      ],
-    },
-    searchText: "Dynamic Array vs Linked List",
-  },
-  {
-    id: "kit.demo.pitfall-demo",
-    handbook: "kit",
-    chapter: "demo",
-    order: 6,
-    type: "pitfall",
-    title: "Mutating an array while iterating by index",
-    difficulty: "medium",
-    tags: ["loops", "bugs"],
-    mostAsked: false,
-    readTime: 2,
-    related: [],
-    revision: [],
-    sections: {
-      trap: '<div data-code-block="" data-lang="javascript" data-lines="5"><pre class="shiki shiki-themes github-dark github-light" style="--shiki-dark:#e1e4e8;--shiki-light:#24292e;--shiki-dark-bg:#24292e;--shiki-light-bg:#fff" tabindex="0"><code><span class="line"><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">for</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E"> (</span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">let</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E"> i </span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">=</span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5"> 0</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">; i </span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">&#x3C;</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E"> items.</span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5">length</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">; i</span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">++</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">) {</span></span>\n<span class="line"><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">  if</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E"> (items[i] </span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">%</span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5"> 2</span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49"> ===</span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5"> 0</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">) {</span></span>\n<span class="line"><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">    items.</span><span style="--shiki-dark:#B392F0;--shiki-light:#6F42C1">splice</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">(i, </span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5">1</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">);</span></span>\n<span class="line"><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">  }</span></span>\n<span class="line"><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">}</span></span></code></pre></div>',
-      fix: '<div data-code-block="" data-lang="javascript" data-lines="3"><pre class="shiki shiki-themes github-dark github-light" style="--shiki-dark:#e1e4e8;--shiki-light:#24292e;--shiki-dark-bg:#24292e;--shiki-light-bg:#fff" tabindex="0"><code><span class="line"><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">const</span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5"> oddOnly</span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49"> =</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E"> items.</span><span style="--shiki-dark:#B392F0;--shiki-light:#6F42C1">filter</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">(</span></span>\n<span class="line"><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">  (</span><span style="--shiki-dark:#FFAB70;--shiki-light:#E36209">item</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">) </span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">=&gt;</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E"> item </span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">%</span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5"> 2</span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49"> !==</span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5"> 0</span></span>\n<span class="line"><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">);</span></span></code></pre></div>',
-      why: '<p>Removing an element shifts all subsequent items left by one slot, so advancing <code>i++</code> skips checking the element that shifted into index <code>i</code>.</p><div data-callout="pitfall" data-callout-title="Watch out"><p>Backwards iteration or building a filtered copy avoids skipped elements cleanly.</p></div>',
-    },
-    meta: {},
-    searchText: "Mutating array while iterating",
-  },
-  {
-    id: "kit.demo.problem-demo",
-    handbook: "kit",
-    chapter: "demo",
-    order: 7,
-    type: "problem",
-    title: "Two Sum",
-    difficulty: "hard",
-    tags: ["hash-map", "arrays"],
-    mostAsked: true,
-    readTime: 3,
-    related: [],
-    revision: ["Store seen value -> index in a hash map for O(n) lookup"],
-    sections: {
-      problem:
-        "<p>Given an integer array <code>nums</code> and an integer <code>target</code>, return the indices of the two numbers that add up to <code>target</code>. Assume exactly one valid pair exists.</p>",
-      solution:
-        '<div data-code-block="" data-lang="typescript" data-lines="9"><pre class="shiki shiki-themes github-dark github-light" style="--shiki-dark:#e1e4e8;--shiki-light:#24292e;--shiki-dark-bg:#24292e;--shiki-light-bg:#fff" tabindex="0"><code><span class="line"><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">function</span><span style="--shiki-dark:#B392F0;--shiki-light:#6F42C1"> twoSum</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">(</span><span style="--shiki-dark:#FFAB70;--shiki-light:#E36209">nums</span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">:</span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5"> number</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">[], </span><span style="--shiki-dark:#FFAB70;--shiki-light:#E36209">target</span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">:</span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5"> number</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">)</span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">:</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E"> [</span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5">number</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">, </span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5">number</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">] {</span></span>\n<span class="line"><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">  const</span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5"> seen</span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49"> =</span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49"> new</span><span style="--shiki-dark:#B392F0;--shiki-light:#6F42C1"> Map</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">&#x3C;</span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5">number</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">, </span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5">number</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">>();</span></span>\n<span class="line"><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">  for</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E"> (</span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">let</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E"> i </span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">=</span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5"> 0</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">; i </span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">&#x3C;</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E"> nums.</span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5">length</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">; i</span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">++</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">) {</span></span>\n<span class="line"><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">    const</span><span style="--shiki-dark:#79B8FF;--shiki-light:#005CC5"> need</span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49"> =</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E"> target </span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">-</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E"> nums[i];</span></span>\n<span class="line"><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">    if</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E"> (seen.</span><span style="--shiki-dark:#B392F0;--shiki-light:#6F42C1">has</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">(need)) </span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">return</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E"> [seen.</span><span style="--shiki-dark:#B392F0;--shiki-light:#6F42C1">get</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">(need)</span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">!</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">, i];</span></span>\n<span class="line"><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">    seen.</span><span style="--shiki-dark:#B392F0;--shiki-light:#6F42C1">set</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">(nums[i], i);</span></span>\n<span class="line"><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">  }</span></span>\n<span class="line"><span style="--shiki-dark:#F97583;--shiki-light:#D73A49">  throw</span><span style="--shiki-dark:#F97583;--shiki-light:#D73A49"> new</span><span style="--shiki-dark:#B392F0;--shiki-light:#6F42C1"> Error</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">(</span><span style="--shiki-dark:#9ECBFF;--shiki-light:#032F62">"No pair found"</span><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">);</span></span>\n<span class="line"><span style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">}</span></span></code></pre></div>',
-      walkthrough:
-        "<p>Each element looks up its complement <code>target - nums[i]</code> in O(1) average time before inserting itself, preventing pairing an element with itself.</p>",
-    },
-    meta: {
-      approach: "Complement hash map",
-      complexity: { time: "O(n)", space: "O(n)" },
-      hints: [
-        "<p>Brute force checks all pairs in <code>O(n^2)</code>. What number do you need at index <code>i</code>?</p>",
-        "<p>Check if <code>target - nums[i]</code> was already seen in an earlier step using a hash map.</p>",
-      ],
-    },
-    searchText: "Two Sum hash map problem",
+    answerHtml:
+      "<p>Arguments bind local parameter names to the caller's object reference. Mutating a container affects the caller; rebinding the name does not.</p>",
+    whyHtml: "<p>Verifies mental model of call frames and aliasing.</p>",
+    followUpsHtml:
+      "<ul><li>How does shallow copy differ from deep copy?</li></ul>",
   },
 ]
+
+export const KIT_SAMPLE_PROBLEM: Article = {
+  id: "kit.demo.two-sum",
+  handbook: "kit",
+  chapter: "demo",
+  order: 1,
+  kind: "problem",
+  title: "A. Two Sum & Pair Target",
+  summary:
+    "Find two distinct indices whose elements add up to target in O(n) time.",
+  difficulty: "easy",
+  tags: ["arrays", "hash-map"],
+  mostAsked: true,
+  readTime: 4,
+  sectionCount: 4,
+  blockCount: 4,
+  related: [],
+  revision: [
+    "Store seen values -> indices in a dict before checking complement",
+  ],
+  problem: {
+    code: "P1",
+    timeLimit: "1.0 second",
+    memoryLimit: "256 megabytes",
+    inputSource: "standard input",
+    outputSource: "standard output",
+    approach: "Complement hash map",
+    complexity: { time: "O(n)", space: "O(n)" },
+  },
+  sections: [
+    {
+      id: "constraints",
+      title: "Constraints",
+      order: 1,
+      role: "constraints",
+      subheadings: [],
+      blocks: [
+        {
+          id: "kit-p-c1",
+          kind: "constraints",
+          title: "Constraints",
+          itemsHtml: [
+            "2 &le; n &le; 10<sup>5</sup>",
+            "-10<sup>9</sup> &le; nums[i] &le; 10<sup>9</sup>",
+          ],
+          rawHtml:
+            "<ul><li><code>2 <= n <= 10^5</code></li><li><code>-10^9 <= nums[i] <= 10^9</code></li></ul>",
+        },
+      ],
+    },
+    {
+      id: "examples",
+      title: "Examples",
+      order: 2,
+      role: "examples",
+      subheadings: [],
+      blocks: [
+        {
+          id: "kit-p-e1",
+          kind: "testcase",
+          title: "Example 1",
+          input: "4 9\n2 7 11 15",
+          output: "0 1",
+          explanationHtml: "<p><code>nums[0] + nums[1] = 2 + 7 = 9</code>.</p>",
+        },
+      ],
+    },
+    {
+      id: "hints",
+      title: "Hints",
+      order: 3,
+      role: "hints",
+      subheadings: [],
+      blocks: [
+        {
+          id: "kit-p-h1",
+          kind: "hints",
+          title: "Hints",
+          hints: [
+            "What complement value do you need at index <code>i</code>?",
+            "Store previously visited values in a dictionary.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "solution",
+      title: "Solution",
+      order: 4,
+      role: "solution",
+      subheadings: [],
+      blocks: [
+        {
+          id: "kit-p-s1",
+          kind: "solution",
+          title: "Editorial Solution",
+          approach: "Complement hash map",
+          complexity: { time: "O(n)", space: "O(n)" },
+          bodyHtml:
+            '<div data-code-block="" data-lang="python" data-lines="5"><pre class="shiki shiki-themes github-dark github-light" style="--shiki-dark:#e1e4e8;--shiki-light:#24292e" tabindex="0"><code><span class="line"><span>seen = {}</span></span>\n<span class="line"><span>for i, x in enumerate(nums):</span></span>\n<span class="line"><span>    if target - x in seen:</span></span>\n<span class="line"><span>        return [seen[target - x], i]</span></span>\n<span class="line"><span>    seen[x] = i</span></span></code></pre></div>',
+          walkthroughHtml:
+            "<p>Check the complement before inserting the current value so an element is never paired with itself.</p>",
+        },
+      ],
+    },
+  ],
+  searchText: "Two Sum hash map problem",
+}

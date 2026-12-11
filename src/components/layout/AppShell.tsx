@@ -7,7 +7,7 @@ import { TopBar } from "@/components/layout/TopBar"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { appHotkeys } from "@/lib/keyboard"
 import type { HandbookBundle } from "@/lib/types"
-import { applyHandbookAccent, resetHandbookAccent } from "@/lib/utils"
+import { applyHandbookAccent, resetHandbookAccent, cn } from "@/lib/utils"
 import {
   DEFAULT_SIDEBAR_WIDTH,
   useSettingsStore,
@@ -31,7 +31,7 @@ export function AppShell({ bundle, children }: AppShellProps) {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const params = useParams({ strict: false }) as {
     chapter?: string
-    cardId?: string
+    articleId?: string
   }
 
   const sidebarWidth = useSettingsStore((s) => s.sidebarWidth)
@@ -65,10 +65,10 @@ export function AppShell({ bundle, children }: AppShellProps) {
     void navigate({ to: "/$hb", params: { hb: bundle.handbook.id } })
   })
 
-  const activeCard = params.cardId
-    ? bundle.cards.find((c) => c.id === params.cardId)
+  const activeArticle = params.articleId
+    ? bundle.articles.find((a) => a.id === params.articleId)
     : undefined
-  const activeChapterSlug = activeCard?.chapter ?? params.chapter
+  const activeChapterSlug = activeArticle?.chapter ?? params.chapter
   const activeChapter = activeChapterSlug
     ? bundle.handbook.chapters.find((c) => c.slug === activeChapterSlug)
     : undefined
@@ -89,7 +89,7 @@ export function AppShell({ bundle, children }: AppShellProps) {
         bundle={bundle}
         activePath={pathname}
         activeChapterSlug={activeChapterSlug}
-        activeCardId={activeCard?.id}
+        activeArticleId={activeArticle?.id}
         onResizeWidth={setSidebarWidth}
         onResetWidth={() => setSidebarWidth(DEFAULT_SIDEBAR_WIDTH)}
       />
@@ -98,11 +98,16 @@ export function AppShell({ bundle, children }: AppShellProps) {
         <TopBar
           bundle={bundle}
           activeChapter={activeChapter}
-          activeCard={activeCard}
+          activeArticle={activeArticle}
           sectionLabel={sectionLabel}
         />
 
-        <div className="mx-auto flex w-full max-w-4xl flex-1 justify-center px-4 pt-6 pb-24 sm:px-8 sm:pt-8 sm:pb-12">
+        <div
+          className={cn(
+            "mx-auto flex w-full flex-1 justify-center px-4 pt-6 pb-24 sm:px-6 sm:pt-8 sm:pb-12 lg:px-8",
+            activeArticle ? "max-w-[1140px]" : "max-w-5xl"
+          )}
+        >
           <div className="min-w-0 flex-1">{children}</div>
         </div>
       </SidebarInset>

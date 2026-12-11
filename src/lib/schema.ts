@@ -1,24 +1,36 @@
 import { z } from "zod"
 
-export const CARD_TYPES = [
-  "question",
-  "concept",
-  "predict",
-  "compare",
-  "pitfall",
-  "problem",
-] as const
+export const ARTICLE_KINDS = ["article", "problem"] as const
 
 export const DIFFICULTIES = ["easy", "medium", "hard"] as const
 
-export const ALLOWED_DIRECTIVES = [
+export const CALLOUT_DIRECTIVES = [
   "tip",
+  "note",
   "pitfall",
   "insight",
   "complexity",
+  "warning",
 ] as const
 
-export const cardTypeSchema = z.enum(CARD_TYPES)
+export const BLOCK_DIRECTIVES = [
+  "example",
+  "compare",
+  "trap-fix",
+  "predict",
+  "qa",
+  "testcase",
+  "constraints",
+  "hints",
+  "solution",
+] as const
+
+export const ALLOWED_DIRECTIVES = [
+  ...CALLOUT_DIRECTIVES,
+  ...BLOCK_DIRECTIVES,
+] as const
+
+export const articleKindSchema = z.enum(ARTICLE_KINDS)
 export const difficultySchema = z.enum(DIFFICULTIES)
 
 const hexColorSchema = z
@@ -61,8 +73,24 @@ export const chapterYmlSchema = z
     }
   })
 
-const commonCardFields = {
+export const problemMetaSchema = z.object({
+  code: z.string().trim().min(1).optional(),
+  timeLimit: z.string().trim().min(1).optional(),
+  memoryLimit: z.string().trim().min(1).optional(),
+  inputSource: z.string().trim().min(1).optional(),
+  outputSource: z.string().trim().min(1).optional(),
+  approach: z.string().trim().min(1).optional(),
+  complexity: z
+    .object({
+      time: z.string().trim().min(1, "cannot be empty"),
+      space: z.string().trim().min(1, "cannot be empty"),
+    })
+    .optional(),
+})
+
+const commonArticleFields = {
   title: z.string().trim().min(1, "cannot be empty"),
+  summary: z.string().trim().min(1, "cannot be empty").optional(),
   difficulty: difficultySchema,
   tags: z.array(z.string().trim().min(1)).min(1, "must include at least 1 tag"),
   mostAsked: z.boolean().optional().default(false),
@@ -71,75 +99,30 @@ const commonCardFields = {
   revision: z.array(z.string().trim().min(1)).optional().default([]),
 }
 
-const questionFrontmatterSchema = z.object({
-  type: z.literal("question"),
-  ...commonCardFields,
+const tutorialArticleSchema = z.object({
+  kind: z.literal("article"),
+  ...commonArticleFields,
+  problem: problemMetaSchema.optional(),
 })
 
-const conceptFrontmatterSchema = z.object({
-  type: z.literal("concept"),
-  ...commonCardFields,
+const problemArticleSchema = z.object({
+  kind: z.literal("problem"),
+  ...commonArticleFields,
+  problem: problemMetaSchema.optional(),
 })
 
-const predictFrontmatterSchema = z.object({
-  type: z.literal("predict"),
-  ...commonCardFields,
-  options: z.array(z.string().trim().min(1)).min(2).optional(),
-  answer: z.number().int().nonnegative().optional(),
-})
-
-const compareFrontmatterSchema = z.object({
-  type: z.literal("compare"),
-  ...commonCardFields,
-  left: z.string().trim().min(1, "cannot be empty"),
-  right: z.string().trim().min(1, "cannot be empty"),
-})
-
-const pitfallFrontmatterSchema = z.object({
-  type: z.literal("pitfall"),
-  ...commonCardFields,
-})
-
-const problemFrontmatterSchema = z.object({
-  type: z.literal("problem"),
-  ...commonCardFields,
-  complexity: z.object({
-    time: z.string().trim().min(1, "cannot be empty"),
-    space: z.string().trim().min(1, "cannot be empty"),
-  }),
-  approach: z.string().trim().min(1, "cannot be empty"),
-})
-
-export const cardFrontmatterSchema = z
-  .discriminatedUnion("type", [
-    questionFrontmatterSchema,
-    conceptFrontmatterSchema,
-    predictFrontmatterSchema,
-    compareFrontmatterSchema,
-    pitfallFrontmatterSchema,
-    problemFrontmatterSchema,
-  ])
-  .superRefine((data, ctx) => {
-    if (data.type === "predict" && data.answer !== undefined) {
-      if (!data.options || data.options.length === 0) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["options"],
-          message: "must provide options when answer index is specified",
-        })
-      } else if (data.answer >= data.options.length) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["answer"],
-          message: `answer index ${data.answer} is out of bounds for ${data.options.length} options`,
-        })
-      }
-    }
-  })
+export const articleFrontmatterSchema = z.preprocess(
+  (val) =>
+    val && typeof val === "object" && !("kind" in val)
+      ? { ...(val as Record<string, unknown>), kind: "article" }
+      : val,
+  z.discriminatedUnion("kind", [tutorialArticleSchema, problemArticleSchema])
+)
 
 export type HandbookYml = z.infer<typeof handbookYmlSchema>
 export type ChapterYml = z.infer<typeof chapterYmlSchema>
-export type CardFrontmatter = z.infer<typeof cardFrontmatterSchema>
+export type ProblemMetaFrontmatter = z.infer<typeof problemMetaSchema>
+export type ArticleFrontmatter = z.infer<typeof articleFrontmatterSchema>
 
 export class ContentValidationError extends Error {
   readonly filePath: string
@@ -176,6 +159,17 @@ export function parseNumericOrder(name: string, fallback: number): number {
   const match = /^(\d+)-/.exec(name)
   if (!match) return fallback
   return Number.parseInt(match[1], 10)
+}
+
+export function slugifyHeading(text: string): string {
+  const cleaned = text
+    .toLowerCase()
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/[^a-z0-9\s-]/g, "")
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+  return cleaned || "section"
 }
 
 export function estimateReadTime(plainText: string): number {

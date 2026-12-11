@@ -14,23 +14,35 @@ import { unified } from "unified"
 import type { DevEnvironment, EnvironmentModuleNode, Plugin } from "vite"
 import {
   ALLOWED_DIRECTIVES,
+  BLOCK_DIRECTIVES,
+  CALLOUT_DIRECTIVES,
   ContentValidationError,
-  cardFrontmatterSchema,
+  articleFrontmatterSchema,
   chapterYmlSchema,
+  difficultySchema,
   estimateReadTime,
   formatZodValidationError,
   handbookYmlSchema,
   parseNumericOrder,
+  slugifyHeading,
   stripNumericPrefix,
 } from "../src/lib/schema.ts"
 import type {
-  Card,
+  Article,
+  ArticleBlock,
+  ArticleKind,
+  ArticleSection,
+  ArticleSubheading,
   ChapterMeta,
   ContentWarning,
+  Difficulty,
+  DirectiveVariant,
   HandbookBundle,
   HandbookMeta,
   LoadedHandbookData,
+  ProblemMeta,
   SearchEntry,
+  SectionRole,
 } from "../src/lib/types.ts"
 
 interface MdastNode {
@@ -38,7 +50,9 @@ interface MdastNode {
   depth?: number
   name?: string
   lang?: string | null
+  meta?: string | null
   value?: string
+  attributes?: Record<string, string | null | undefined>
   children?: MdastNode[]
   data?: Record<string, unknown>
 }
@@ -69,8 +83,14 @@ const INITIAL_LANGS = [
   "java",
   "javascript",
   "typescript",
+  "cpp",
+  "c",
   "diff",
 ] as const
+
+const CALLOUT_SET = new Set<string>(CALLOUT_DIRECTIVES)
+const BLOCK_DIRECTIVE_SET = new Set<string>(BLOCK_DIRECTIVES)
+const ALLOWED_DIRECTIVE_SET = new Set<string>(ALLOWED_DIRECTIVES)
 
 let highlighterPromise: Promise<Highlighter> | null = null
 
@@ -121,26 +141,37 @@ function collectSearchText(nodes: MdastNode[]): string {
   return parts.join(" ").replace(/\s+/g, " ").trim()
 }
 
-function containsNodeType(nodes: MdastNode[], targetType: string): boolean {
-  for (const node of nodes) {
-    if (node.type === targetType) return true
-    if (
-      Array.isArray(node.children) &&
-      containsNodeType(node.children, targetType)
-    ) {
-      return true
-    }
-  }
-  return false
+function parseCodeMetaTitle(meta?: string | null): string | undefined {
+  if (!meta) return undefined
+  const match = /\btitle\s*=\s*(?:"([^"]*)"|'([^']*)'|(\S+))/.exec(meta)
+  const raw = match?.[1] ?? match?.[2] ?? match?.[3]
+  return raw ? raw.trim() || undefined : undefined
 }
 
-function transformDirectivesAndValidateCode(
+function extractDirectiveLabel(node: MdastNode): {
+  label: string | undefined
+  bodyChildren: MdastNode[]
+} {
+  const children = node.children ?? []
+  let label: string | undefined
+  const bodyChildren: MdastNode[] = []
+
+  for (const child of children) {
+    if (child.data?.directiveLabel === true && label === undefined) {
+      label = getNodeText(child)
+    } else {
+      bodyChildren.push(child)
+    }
+  }
+
+  return { label, bodyChildren }
+}
+
+function validateTreeDirectivesAndCode(
   root: MdastNode,
   filePath: string,
   warnings: ContentWarning[]
 ): void {
-  const allowedSet = new Set<string>(ALLOWED_DIRECTIVES)
-
   const visit = (node: MdastNode): void => {
     if (
       node.type === "code" &&
@@ -148,42 +179,36 @@ function transformDirectivesAndValidateCode(
       node.lang !== "mermaid"
     ) {
       const lineCount = node.value.split(/\r?\n/).length
-      if (lineCount > 75) {
+      if (lineCount > 120) {
         warnings.push({
           filePath,
           field: "code",
-          message: `code snippet has ${lineCount} lines (recommended <= 75 lines)`,
+          message: `code snippet has ${lineCount} lines (recommended <= 120 lines)`,
         })
       }
     }
 
     if (node.type === "containerDirective") {
       const name = node.name ?? ""
-      if (!allowedSet.has(name)) {
+      if (!ALLOWED_DIRECTIVE_SET.has(name)) {
         throw new ContentValidationError(
           filePath,
           "directive",
           `unsupported directive ":::${name}". Allowed: ${ALLOWED_DIRECTIVES.join(", ")}`
         )
       }
-      const children = node.children ?? []
-      let title: string | undefined
-      const filteredChildren: MdastNode[] = []
-      for (const child of children) {
-        if (child.data?.directiveLabel === true && title === undefined) {
-          title = getNodeText(child)
-        } else {
-          filteredChildren.push(child)
+
+      if (CALLOUT_SET.has(name)) {
+        const { label, bodyChildren } = extractDirectiveLabel(node)
+        node.children = bodyChildren
+        node.data = {
+          ...node.data,
+          hName: "div",
+          hProperties: {
+            "data-callout": name,
+            ...(label ? { "data-callout-title": label } : {}),
+          },
         }
-      }
-      node.children = filteredChildren
-      node.data = {
-        ...node.data,
-        hName: "div",
-        hProperties: {
-          "data-callout": name,
-          ...(title ? { "data-callout-title": title } : {}),
-        },
       }
     } else if (node.type === "textDirective") {
       const name = node.name ?? ""
@@ -296,6 +321,46 @@ function rehypeShikiBlocks(highlighter: Highlighter) {
   }
 }
 
+function rehypeHeadingAnchors(
+  sectionId: string,
+  subheadings?: ArticleSubheading[],
+  usedIds = new Set<string>()
+) {
+  return () => (tree: HastNode) => {
+    const walk = (node: HastNode): void => {
+      if (
+        node.type === "element" &&
+        (node.tagName === "h3" || node.tagName === "h4")
+      ) {
+        const title = getHastText(node).trim()
+        if (title) {
+          const base = `${sectionId}--${slugifyHeading(title)}`
+          let uniqueId = base
+          let suffix = 2
+          while (usedIds.has(uniqueId)) {
+            uniqueId = `${base}-${suffix}`
+            suffix += 1
+          }
+          usedIds.add(uniqueId)
+          node.properties = {
+            ...node.properties,
+            id: uniqueId,
+          }
+          if (node.tagName === "h3" && subheadings) {
+            subheadings.push({ id: uniqueId, title })
+          }
+        }
+      }
+      if (Array.isArray(node.children)) {
+        for (const child of node.children) {
+          walk(child)
+        }
+      }
+    }
+    walk(tree)
+  }
+}
+
 function findKatexError(node: HastNode): string | null {
   if (node.type === "element") {
     const classNames = node.properties?.className
@@ -323,13 +388,27 @@ function findKatexError(node: HastNode): string | null {
 function renderMdastNodes(
   nodes: MdastNode[],
   highlighter: Highlighter,
-  filePath = "content"
+  filePath = "content",
+  anchorOptions?: {
+    sectionId: string
+    subheadings?: ArticleSubheading[]
+    usedIds?: Set<string>
+  }
 ): string {
   if (nodes.length === 0) return ""
   const processor = unified()
     .use(remarkRehype)
     .use(rehypeKatex, { strict: false })
     .use(rehypeShikiBlocks(highlighter))
+    .use(
+      anchorOptions
+        ? rehypeHeadingAnchors(
+            anchorOptions.sectionId,
+            anchorOptions.subheadings,
+            anchorOptions.usedIds
+          )
+        : () => () => {}
+    )
     .use(rehypeStringify)
 
   try {
@@ -356,209 +435,192 @@ function renderMdastNodes(
   }
 }
 
-function splitAtH2(
-  nodes: MdastNode[],
-  filePath: string
-): {
+function resolveSectionRole(title: string, kind: ArticleKind): SectionRole {
+  if (kind !== "problem") return "standard"
+  const norm = title.toLowerCase().replace(/\s+/g, " ").trim()
+  if (
+    norm === "statement" ||
+    norm === "problem" ||
+    norm === "problem statement"
+  ) {
+    return "statement"
+  }
+  if (norm === "input" || norm === "input format") return "input"
+  if (norm === "output" || norm === "output format") return "output"
+  if (norm === "constraints") return "constraints"
+  if (
+    norm === "example" ||
+    norm === "examples" ||
+    norm === "sample" ||
+    norm === "samples" ||
+    norm === "sample test cases"
+  ) {
+    return "examples"
+  }
+  if (
+    norm === "note" ||
+    norm === "notes" ||
+    norm === "follow-up" ||
+    norm === "follow-ups"
+  ) {
+    return "note"
+  }
+  if (norm === "hint" || norm === "hints") return "hints"
+  if (norm === "solution" || norm === "editorial") return "solution"
+  if (norm === "walkthrough" || norm === "complexity") return "walkthrough"
+  return "standard"
+}
+
+function splitAtH3(nodes: MdastNode[]): {
   intro: MdastNode[]
-  headings: Array<{ title: string; normalized: string; nodes: MdastNode[] }>
+  subsections: Map<string, MdastNode[]>
 } {
   const intro: MdastNode[] = []
-  const headings: Array<{
-    title: string
-    normalized: string
-    nodes: MdastNode[]
-  }> = []
-  const seen = new Set<string>()
-  let current: {
-    title: string
-    normalized: string
-    nodes: MdastNode[]
-  } | null = null
+  const subsections = new Map<string, MdastNode[]>()
+  let currentKey: string | null = null
 
   for (const node of nodes) {
-    if (node.type === "heading" && node.depth === 2) {
-      const title = getNodeText(node)
-      const normalized = title.toLowerCase().trim()
-      if (seen.has(normalized)) {
-        throw new ContentValidationError(
-          filePath,
-          "sections",
-          `duplicate H2 section "## ${title}"`
-        )
+    if (node.type === "heading" && node.depth === 3) {
+      currentKey = getNodeText(node).toLowerCase().trim()
+      if (!subsections.has(currentKey)) {
+        subsections.set(currentKey, [])
       }
-      seen.add(normalized)
-      current = { title, normalized, nodes: [] }
-      headings.push(current)
-    } else if (current) {
-      current.nodes.push(node)
+    } else if (currentKey !== null) {
+      subsections.get(currentKey)!.push(node)
     } else {
       intro.push(node)
     }
   }
 
-  return { intro, headings }
+  return { intro, subsections }
 }
 
-function extractSectionsAndMeta(
-  type: Card["type"],
-  root: MdastNode,
-  highlighter: Highlighter,
-  filePath: string,
-  warnings: ContentWarning[]
-): {
-  sections: Record<string, string>
-  extraMeta: Record<string, unknown>
+function splitSolutionWalkthrough(nodes: MdastNode[]): {
+  bodyNodes: MdastNode[]
+  walkthroughNodes: MdastNode[]
 } {
-  const allNodes = root.children ?? []
-  const render = (nodesToRender: MdastNode[]): string =>
-    renderMdastNodes(nodesToRender, highlighter, filePath)
+  const bodyNodes: MdastNode[] = []
+  const walkthroughNodes: MdastNode[] = []
+  let inWalkthrough = false
 
-  if (type === "concept") {
-    const html = render(allNodes)
+  for (const node of nodes) {
+    if (node.type === "heading" && node.depth === 3) {
+      const heading = getNodeText(node).toLowerCase().trim()
+      inWalkthrough = heading === "walkthrough"
+      if (!inWalkthrough) {
+        bodyNodes.push(node)
+      }
+      continue
+    }
+
+    if (inWalkthrough) {
+      walkthroughNodes.push(node)
+    } else {
+      bodyNodes.push(node)
+    }
+  }
+
+  return { bodyNodes, walkthroughNodes }
+}
+
+function extractListItemsHtml(
+  nodes: MdastNode[],
+  highlighter: Highlighter,
+  filePath: string
+): string[] {
+  const items: string[] = []
+  for (const node of nodes) {
+    if (node.type === "list" && Array.isArray(node.children)) {
+      for (const li of node.children) {
+        const rendered = renderMdastNodes(
+          li.children ?? [],
+          highlighter,
+          filePath
+        )
+        if (rendered) items.push(rendered)
+      }
+    } else {
+      const rendered = renderMdastNodes([node], highlighter, filePath)
+      if (rendered) items.push(rendered)
+    }
+  }
+  return items
+}
+
+function buildBlockFromDirective(
+  node: MdastNode,
+  blockId: string,
+  highlighter: Highlighter,
+  filePath: string
+): ArticleBlock {
+  const name = node.name ?? ""
+  const attrs = node.attributes ?? {}
+  const { label, bodyChildren } = extractDirectiveLabel(node)
+  const render = (target: MdastNode[]): string =>
+    renderMdastNodes(target, highlighter, filePath)
+
+  if (CALLOUT_SET.has(name)) {
+    const html = render(bodyChildren)
     if (!html) {
       throw new ContentValidationError(
         filePath,
-        "body",
-        "concept card body cannot be empty"
+        `directive.${name}`,
+        `callout ":::${name}" cannot be empty`
       )
     }
-    const wordCount = collectSearchText(allNodes)
-      .split(/\s+/)
-      .filter(Boolean).length
-    if (wordCount > 800) {
-      warnings.push({
-        filePath,
-        field: "body",
-        message: `concept card has ${wordCount} words (recommended <= 800 words)`,
-      })
-    }
-    return { sections: { body: html }, extraMeta: {} }
-  }
-
-  const { intro, headings } = splitAtH2(allNodes, filePath)
-  const headingMap = new Map(headings.map((h) => [h.normalized, h]))
-  const sections: Record<string, string> = {}
-  const extraMeta: Record<string, unknown> = {}
-
-  const assertAllowedHeadings = (allowed: Record<string, string>): void => {
-    for (const h of headings) {
-      if (!(h.normalized in allowed)) {
-        throw new ContentValidationError(
-          filePath,
-          "sections",
-          `unexpected H2 heading "## ${h.title}" for card type "${type}". Allowed: ${Object.keys(allowed).join(", ")}`
-        )
-      }
+    return {
+      id: blockId,
+      kind: "callout",
+      variant: name as DirectiveVariant,
+      title: label,
+      html,
     }
   }
 
-  if (type === "question") {
-    const allowed: Record<string, string> = {
-      answer: "answer",
-      "why interviewers ask": "why",
-      "follow-ups": "followUps",
-      code: "code",
-    }
-    assertAllowedHeadings(allowed)
-
-    const answerHeading = headingMap.get("answer")
-    if (!answerHeading || answerHeading.nodes.length === 0) {
+  if (name === "example") {
+    const codeNodes = bodyChildren.filter((n) => n.type === "code")
+    if (codeNodes.length === 0) {
       throw new ContentValidationError(
         filePath,
-        "sections.Answer",
-        'question card requires a non-empty "## Answer" section'
+        "directive.example",
+        '":::example" requires at least one fenced code block'
       )
     }
+    const sourceNode = codeNodes[0]
+    const outputNode = codeNodes[1]
+    const captionNodes = bodyChildren.filter(
+      (n) => n !== sourceNode && n !== outputNode
+    )
+    const language = sourceNode.lang?.trim() || "text"
+    const rawCode = sourceNode.value ?? ""
 
-    for (const h of headings) {
-      const key = allowed[h.normalized]
-      const rendered = render(h.nodes)
-      if (rendered) {
-        sections[key] = rendered
-      }
+    return {
+      id: blockId,
+      kind: "code",
+      title:
+        label ??
+        parseCodeMetaTitle(sourceNode.meta) ??
+        attrs.title ??
+        undefined,
+      language,
+      html: render([sourceNode]),
+      rawCode,
+      outputHtml: outputNode ? render([outputNode]) : undefined,
+      outputText: outputNode?.value ?? undefined,
+      captionHtml: captionNodes.length > 0 ? render(captionNodes) : undefined,
     }
-    return { sections, extraMeta }
   }
 
-  if (type === "predict") {
-    const allowed: Record<string, string> = {
-      output: "output",
-      explanation: "explanation",
-    }
-    assertAllowedHeadings(allowed)
-
-    const firstCodeIdx = intro.findIndex((n) => n.type === "code")
-    if (firstCodeIdx === -1) {
-      throw new ContentValidationError(
-        filePath,
-        "sections.code",
-        "predict card must start with a fenced code block before ## Output"
-      )
-    }
-
-    const codeNode = intro[firstCodeIdx]
-    sections.code = render([codeNode])
-    const remainingIntro = intro.filter((_, idx) => idx !== firstCodeIdx)
-    const introHtml = render(remainingIntro)
-    if (introHtml) {
-      sections.intro = introHtml
-    }
-
-    const outputHeading = headingMap.get("output")
-    if (!outputHeading || outputHeading.nodes.length === 0) {
-      throw new ContentValidationError(
-        filePath,
-        "sections.Output",
-        'predict card requires a non-empty "## Output" section'
-      )
-    }
-    const outputCodeNode = outputHeading.nodes.find((n) => n.type === "code")
-    if (!outputCodeNode) {
-      throw new ContentValidationError(
-        filePath,
-        "sections.Output",
-        '"## Output" section in predict card must contain a fenced text/code block'
-      )
-    }
-    extraMeta.outputText = outputCodeNode.value ?? ""
-    sections.output = render(outputHeading.nodes)
-
-    const explanationHeading = headingMap.get("explanation")
-    if (!explanationHeading || explanationHeading.nodes.length === 0) {
-      throw new ContentValidationError(
-        filePath,
-        "sections.Explanation",
-        'predict card requires a non-empty "## Explanation" section'
-      )
-    }
-    sections.explanation = render(explanationHeading.nodes)
-
-    return { sections, extraMeta }
-  }
-
-  if (type === "compare") {
-    const allowed: Record<string, string> = {
-      verdict: "verdict",
-    }
-    assertAllowedHeadings(allowed)
-
-    const tableNode = intro.find((n) => n.type === "table")
+  if (name === "compare") {
+    const tableNode = bodyChildren.find((n) => n.type === "table")
     if (!tableNode || !Array.isArray(tableNode.children)) {
       throw new ContentValidationError(
         filePath,
-        "sections.table",
-        "compare card must include a GFM comparison table"
+        "directive.compare",
+        '":::compare" must include a GFM comparison table'
       )
     }
-
-    sections.table = render([tableNode])
-    const introRemainder = intro.filter((n) => n !== tableNode)
-    const introHtml = render(introRemainder)
-    if (introHtml) {
-      sections.intro = introHtml
-    }
-
+    const remainingNodes = bodyChildren.filter((n) => n !== tableNode)
     const tableRows = tableNode.children
       .filter((r) => r.type === "tableRow")
       .map((row) =>
@@ -566,111 +628,588 @@ function extractSectionsAndMeta(
           render([{ type: "paragraph", children: cell.children ?? [] }])
         )
       )
-    if (tableRows.length > 0) {
-      extraMeta.tableHeaders = tableRows[0]
-      extraMeta.tableRows = tableRows.slice(1)
+    const tableHeaders = tableRows[0] ?? []
+    const bodyRows = tableRows.slice(1)
+    const rawHeaders = tableNode.children
+      .filter((r) => r.type === "tableRow")[0]
+      ?.children?.map((cell) => getNodeText(cell))
+
+    const inferredLeft =
+      attrs.left?.trim() ||
+      (rawHeaders && rawHeaders.length >= 3
+        ? rawHeaders[1]
+        : rawHeaders?.[0]) ||
+      "Option A"
+    const inferredRight =
+      attrs.right?.trim() ||
+      (rawHeaders && rawHeaders.length >= 3
+        ? rawHeaders[2]
+        : rawHeaders?.[1]) ||
+      "Option B"
+
+    const verdictText = attrs.verdict?.trim()
+    const verdictHtml =
+      remainingNodes.length > 0
+        ? render(remainingNodes)
+        : verdictText
+          ? `<p>${verdictText}</p>`
+          : undefined
+
+    return {
+      id: blockId,
+      kind: "compare",
+      title: label,
+      left: inferredLeft,
+      right: inferredRight,
+      tableHtml: render([tableNode]),
+      tableHeaders,
+      tableRows: bodyRows,
+      verdictHtml,
+    }
+  }
+
+  if (name === "trap-fix") {
+    const { intro, subsections } = splitAtH3(bodyChildren)
+    const trapNodes = subsections.get("trap") ?? subsections.get("the trap")
+    const fixNodes = subsections.get("fix") ?? subsections.get("the fix")
+    const whyNodes =
+      subsections.get("why") ?? subsections.get("why it happens") ?? []
+
+    let trapHtml: string
+    let fixHtml: string
+    let whyHtml: string
+
+    if (trapNodes && fixNodes) {
+      trapHtml = render(trapNodes)
+      fixHtml = render(fixNodes)
+      whyHtml = render(whyNodes)
+    } else {
+      const codeNodes = bodyChildren.filter((n) => n.type === "code")
+      if (codeNodes.length < 2) {
+        throw new ContentValidationError(
+          filePath,
+          "directive.trap-fix",
+          '":::trap-fix" requires trap and fix code blocks (or ### Trap / ### Fix)'
+        )
+      }
+      trapHtml = render([codeNodes[0]])
+      fixHtml = render([codeNodes[1]])
+      const otherNodes = intro.filter(
+        (n) => n !== codeNodes[0] && n !== codeNodes[1]
+      )
+      whyHtml = render(otherNodes)
     }
 
-    const verdictHeading = headingMap.get("verdict")
-    if (verdictHeading) {
-      const verdictHtml = render(verdictHeading.nodes)
-      if (verdictHtml) {
-        sections.verdict = verdictHtml
+    if (!trapHtml || !fixHtml) {
+      throw new ContentValidationError(
+        filePath,
+        "directive.trap-fix",
+        '":::trap-fix" requires non-empty trap and fix blocks'
+      )
+    }
+
+    return {
+      id: blockId,
+      kind: "pitfall",
+      title: label,
+      trapHtml,
+      fixHtml,
+      whyHtml: whyHtml || undefined,
+    }
+  }
+
+  if (name === "predict") {
+    const codeNodes = bodyChildren.filter((n) => n.type === "code")
+    if (codeNodes.length < 2) {
+      throw new ContentValidationError(
+        filePath,
+        "directive.predict",
+        '":::predict" requires a snippet code block followed by an output code block'
+      )
+    }
+    const snippetNode = codeNodes[0]
+    const outputNode = codeNodes[1]
+    const snippetIdx = bodyChildren.indexOf(snippetNode)
+    const introNodes = bodyChildren.slice(0, snippetIdx)
+    const explanationNodes = bodyChildren
+      .slice(snippetIdx + 1)
+      .filter((n) => n !== outputNode)
+
+    let options: string[] | undefined
+    if (attrs.options) {
+      options = attrs.options
+        .split("|")
+        .map((s) => s.trim())
+        .filter(Boolean)
+      if (options.length < 2) {
+        throw new ContentValidationError(
+          filePath,
+          "directive.predict.options",
+          '":::predict" options must include at least 2 choices separated by "|"'
+        )
       }
     }
 
-    return { sections, extraMeta }
+    let answer: number | undefined
+    if (attrs.answer !== undefined && attrs.answer !== null) {
+      const parsedAns = Number.parseInt(attrs.answer, 10)
+      if (!options) {
+        throw new ContentValidationError(
+          filePath,
+          "directive.predict.options",
+          '":::predict" requires options when answer index is specified'
+        )
+      }
+      if (
+        Number.isNaN(parsedAns) ||
+        parsedAns < 0 ||
+        parsedAns >= options.length
+      ) {
+        throw new ContentValidationError(
+          filePath,
+          "directive.predict.answer",
+          `":::predict" answer index "${attrs.answer}" is out of bounds`
+        )
+      }
+      answer = parsedAns
+    }
+
+    return {
+      id: blockId,
+      kind: "predict",
+      title: label,
+      introHtml: introNodes.length > 0 ? render(introNodes) : undefined,
+      codeHtml: render([snippetNode]),
+      outputHtml: render([outputNode]),
+      outputText: outputNode.value ?? "",
+      explanationHtml:
+        explanationNodes.length > 0 ? render(explanationNodes) : undefined,
+      options,
+      answer,
+    }
   }
 
-  if (type === "pitfall") {
-    const allowed: Record<string, string> = {
-      "the trap": "trap",
-      "the fix": "fix",
-      "why it happens": "why",
-    }
-    assertAllowedHeadings(allowed)
-
-    const trapHeading = headingMap.get("the trap")
-    if (!trapHeading || !containsNodeType(trapHeading.nodes, "code")) {
+  if (name === "qa") {
+    const { intro, subsections } = splitAtH3(bodyChildren)
+    const question = label?.trim() || attrs.question?.trim()
+    if (!question) {
       throw new ContentValidationError(
         filePath,
-        "sections.The trap",
-        'pitfall card requires "## The trap" with a fenced code block'
+        "directive.qa",
+        '":::qa" requires a question title in brackets, e.g. :::qa[Your question?]'
       )
     }
-    sections.trap = render(trapHeading.nodes)
 
-    const fixHeading = headingMap.get("the fix")
-    if (!fixHeading || !containsNodeType(fixHeading.nodes, "code")) {
+    const answerNodes = subsections.get("answer") ?? intro
+    const answerHtml = render(answerNodes)
+    if (!answerHtml) {
       throw new ContentValidationError(
         filePath,
-        "sections.The fix",
-        'pitfall card requires "## The fix" with a fenced code block'
+        "directive.qa",
+        `":::qa[${question}]" must contain an answer body`
       )
     }
-    sections.fix = render(fixHeading.nodes)
 
-    const whyHeading = headingMap.get("why it happens")
-    if (!whyHeading || whyHeading.nodes.length === 0) {
-      throw new ContentValidationError(
-        filePath,
-        "sections.Why it happens",
-        'pitfall card requires a non-empty "## Why it happens" section'
-      )
+    let difficulty: Difficulty | undefined
+    if (attrs.difficulty) {
+      const parsed = difficultySchema.safeParse(attrs.difficulty.trim())
+      if (!parsed.success) {
+        throw new ContentValidationError(
+          filePath,
+          "directive.qa.difficulty",
+          `invalid difficulty "${attrs.difficulty}"`
+        )
+      }
+      difficulty = parsed.data
     }
-    sections.why = render(whyHeading.nodes)
 
-    return { sections, extraMeta }
+    const whyNodes =
+      subsections.get("why interviewers ask") ?? subsections.get("why")
+    const followNodes =
+      subsections.get("follow-ups") ?? subsections.get("follow ups")
+    const codeNodes = subsections.get("code")
+
+    return {
+      id: blockId,
+      kind: "qa",
+      question,
+      difficulty,
+      defaultOpen: attrs.open === "true",
+      answerHtml,
+      whyHtml: whyNodes && whyNodes.length > 0 ? render(whyNodes) : undefined,
+      followUpsHtml:
+        followNodes && followNodes.length > 0 ? render(followNodes) : undefined,
+      codeHtml:
+        codeNodes && codeNodes.length > 0 ? render(codeNodes) : undefined,
+    }
   }
 
-  // problem
-  const allowed: Record<string, string> = {
-    problem: "problem",
-    hint: "hint",
-    solution: "solution",
-    walkthrough: "walkthrough",
-  }
-  assertAllowedHeadings(allowed)
-
-  const problemHeading = headingMap.get("problem")
-  if (!problemHeading || problemHeading.nodes.length === 0) {
-    throw new ContentValidationError(
-      filePath,
-      "sections.Problem",
-      'problem card requires a non-empty "## Problem" section'
+  if (name === "testcase") {
+    const codeNodes = bodyChildren.filter((n) => n.type === "code")
+    if (codeNodes.length < 2) {
+      throw new ContentValidationError(
+        filePath,
+        "directive.testcase",
+        '":::testcase" requires two fenced blocks (input and output)'
+      )
+    }
+    const inputNode = codeNodes[0]
+    const outputNode = codeNodes[1]
+    const explanationNodes = bodyChildren.filter(
+      (n) => n !== inputNode && n !== outputNode
     )
-  }
-  sections.problem = render(problemHeading.nodes)
 
-  const hintHeading = headingMap.get("hint")
-  if (hintHeading && hintHeading.nodes.length > 0) {
-    sections.hint = render(hintHeading.nodes)
-    const hintList = hintHeading.nodes.find((n) => n.type === "list")
-    if (hintList && Array.isArray(hintList.children)) {
-      extraMeta.hints = hintList.children.map((item) =>
-        render(item.children ?? [])
+    return {
+      id: blockId,
+      kind: "testcase",
+      title: label?.trim() || "Example",
+      input: (inputNode.value ?? "").replace(/\n$/, ""),
+      output: (outputNode.value ?? "").replace(/\n$/, ""),
+      explanationHtml:
+        explanationNodes.length > 0 ? render(explanationNodes) : undefined,
+    }
+  }
+
+  if (name === "constraints") {
+    const rawHtml = render(bodyChildren)
+    if (!rawHtml) {
+      throw new ContentValidationError(
+        filePath,
+        "directive.constraints",
+        '":::constraints" cannot be empty'
       )
+    }
+    return {
+      id: blockId,
+      kind: "constraints",
+      title: label,
+      itemsHtml: extractListItemsHtml(bodyChildren, highlighter, filePath),
+      rawHtml,
+    }
+  }
+
+  if (name === "hints") {
+    const hints = extractListItemsHtml(bodyChildren, highlighter, filePath)
+    if (hints.length === 0) {
+      throw new ContentValidationError(
+        filePath,
+        "directive.hints",
+        '":::hints" must contain at least one hint item'
+      )
+    }
+    return {
+      id: blockId,
+      kind: "hints",
+      title: label,
+      hints,
+    }
+  }
+
+  if (name === "solution") {
+    const { bodyNodes, walkthroughNodes } =
+      splitSolutionWalkthrough(bodyChildren)
+    const bodyHtml = render(bodyNodes)
+    if (!bodyHtml) {
+      throw new ContentValidationError(
+        filePath,
+        "directive.solution",
+        '":::solution" cannot be empty'
+      )
+    }
+
+    const complexity =
+      attrs.time || attrs.space
+        ? {
+            time: attrs.time?.trim() || "—",
+            space: attrs.space?.trim() || "—",
+          }
+        : undefined
+
+    return {
+      id: blockId,
+      kind: "solution",
+      title: label,
+      approach: attrs.approach?.trim() || undefined,
+      complexity,
+      bodyHtml,
+      walkthroughHtml:
+        walkthroughNodes.length > 0 ? render(walkthroughNodes) : undefined,
+    }
+  }
+
+  throw new ContentValidationError(
+    filePath,
+    "directive",
+    `unhandled directive ":::${name}"`
+  )
+}
+
+function buildSectionBlocks(
+  nodes: MdastNode[],
+  sectionId: string,
+  role: SectionRole,
+  kind: ArticleKind,
+  problemMeta: ProblemMeta | undefined,
+  highlighter: Highlighter,
+  filePath: string
+): {
+  blocks: ArticleBlock[]
+  subheadings: ArticleSubheading[]
+} {
+  const subheadings: ArticleSubheading[] = []
+  const usedSubheadingIds = new Set<string>()
+  const blocks: ArticleBlock[] = []
+
+  const hasDirectives = nodes.some(
+    (n) =>
+      n.type === "containerDirective" && BLOCK_DIRECTIVE_SET.has(n.name ?? "")
+  )
+
+  if (kind === "problem" && role === "constraints" && !hasDirectives) {
+    const rawHtml = renderMdastNodes(nodes, highlighter, filePath)
+    if (rawHtml) {
+      blocks.push({
+        id: `${sectionId}-b1`,
+        kind: "constraints",
+        title: "Constraints",
+        itemsHtml: extractListItemsHtml(nodes, highlighter, filePath),
+        rawHtml,
+      })
+      return { blocks, subheadings }
+    }
+  }
+
+  if (kind === "problem" && role === "hints" && !hasDirectives) {
+    const hints = extractListItemsHtml(nodes, highlighter, filePath)
+    if (hints.length > 0) {
+      blocks.push({
+        id: `${sectionId}-b1`,
+        kind: "hints",
+        title: "Hints",
+        hints,
+      })
+      return { blocks, subheadings }
+    }
+  }
+
+  if (kind === "problem" && role === "solution" && !hasDirectives) {
+    const { bodyNodes, walkthroughNodes } = splitSolutionWalkthrough(nodes)
+    const bodyHtml = renderMdastNodes(bodyNodes, highlighter, filePath)
+    if (bodyHtml) {
+      blocks.push({
+        id: `${sectionId}-b1`,
+        kind: "solution",
+        title: "Editorial Solution",
+        approach: problemMeta?.approach,
+        complexity: problemMeta?.complexity,
+        bodyHtml,
+        walkthroughHtml:
+          walkthroughNodes.length > 0
+            ? renderMdastNodes(walkthroughNodes, highlighter, filePath)
+            : undefined,
+      })
+      return { blocks, subheadings }
+    }
+  }
+
+  let proseBuffer: MdastNode[] = []
+  let blockIndex = 1
+
+  const nextBlockId = (): string => {
+    const id = `${sectionId}-b${blockIndex}`
+    blockIndex += 1
+    return id
+  }
+
+  const flushProse = (): void => {
+    if (proseBuffer.length === 0) return
+    const html = renderMdastNodes(proseBuffer, highlighter, filePath, {
+      sectionId,
+      subheadings,
+      usedIds: usedSubheadingIds,
+    })
+    proseBuffer = []
+    if (html) {
+      blocks.push({
+        id: nextBlockId(),
+        kind: "prose",
+        html,
+      })
+    }
+  }
+
+  for (const node of nodes) {
+    if (node.type === "containerDirective") {
+      flushProse()
+      blocks.push(
+        buildBlockFromDirective(node, nextBlockId(), highlighter, filePath)
+      )
+      continue
+    }
+
+    if (node.type === "code") {
+      flushProse()
+      const lang = node.lang?.trim() || "text"
+      const rawCode = (node.value ?? "").replace(/\n$/, "")
+      const title = parseCodeMetaTitle(node.meta)
+      if (lang === "mermaid") {
+        blocks.push({
+          id: nextBlockId(),
+          kind: "diagram",
+          title,
+          code: rawCode,
+        })
+      } else {
+        blocks.push({
+          id: nextBlockId(),
+          kind: "code",
+          title,
+          language: lang,
+          html: renderMdastNodes([node], highlighter, filePath),
+          rawCode,
+        })
+      }
+      continue
+    }
+
+    proseBuffer.push(node)
+  }
+
+  flushProse()
+  return { blocks, subheadings }
+}
+
+function extractArticleSections(
+  kind: ArticleKind,
+  root: MdastNode,
+  problemMeta: ProblemMeta | undefined,
+  highlighter: Highlighter,
+  filePath: string
+): {
+  sections: ArticleSection[]
+  autoSummary: string
+} {
+  const allNodes = root.children ?? []
+  const intro: MdastNode[] = []
+  const rawSections: Array<{ title: string; nodes: MdastNode[] }> = []
+  let current: { title: string; nodes: MdastNode[] } | null = null
+
+  for (const node of allNodes) {
+    if (node.type === "heading" && node.depth === 2) {
+      const title = getNodeText(node)
+      current = { title, nodes: [] }
+      rawSections.push(current)
+    } else if (current) {
+      current.nodes.push(node)
     } else {
-      extraMeta.hints = hintHeading.nodes.map((node) => render([node]))
+      intro.push(node)
     }
   }
 
-  const solutionHeading = headingMap.get("solution")
-  if (!solutionHeading || solutionHeading.nodes.length === 0) {
+  if (intro.length > 0) {
+    rawSections.unshift({
+      title: kind === "problem" ? "Statement" : "Overview",
+      nodes: intro,
+    })
+  }
+
+  if (rawSections.length === 0) {
     throw new ContentValidationError(
       filePath,
-      "sections.Solution",
-      'problem card requires a non-empty "## Solution" section'
+      "sections",
+      "article must contain at least one section with content"
     )
   }
-  sections.solution = render(solutionHeading.nodes)
 
-  const walkthroughHeading = headingMap.get("walkthrough")
-  if (walkthroughHeading && walkthroughHeading.nodes.length > 0) {
-    sections.walkthrough = render(walkthroughHeading.nodes)
+  const usedSectionIds = new Set<string>()
+  const sections: ArticleSection[] = []
+
+  for (let i = 0; i < rawSections.length; i++) {
+    const item = rawSections[i]
+    const baseSlug = slugifyHeading(item.title)
+    let sectionId = baseSlug
+    let suffix = 2
+    while (usedSectionIds.has(sectionId)) {
+      sectionId = `${baseSlug}-${suffix}`
+      suffix += 1
+    }
+    usedSectionIds.add(sectionId)
+
+    const role = resolveSectionRole(item.title, kind)
+    const { blocks, subheadings } = buildSectionBlocks(
+      item.nodes,
+      sectionId,
+      role,
+      kind,
+      problemMeta,
+      highlighter,
+      filePath
+    )
+
+    if (blocks.length === 0) {
+      throw new ContentValidationError(
+        filePath,
+        `sections.${item.title}`,
+        `section "## ${item.title}" cannot be empty`
+      )
+    }
+
+    sections.push({
+      id: sectionId,
+      title: item.title,
+      order: i + 1,
+      role,
+      subheadings,
+      blocks,
+    })
   }
 
-  return { sections, extraMeta }
+  if (kind === "problem") {
+    const roles = new Set(sections.map((s) => s.role))
+    if (!roles.has("statement")) {
+      throw new ContentValidationError(
+        filePath,
+        "sections.Statement",
+        'problem article requires a "## Statement" (or "## Problem") section'
+      )
+    }
+    if (!roles.has("constraints")) {
+      throw new ContentValidationError(
+        filePath,
+        "sections.Constraints",
+        'problem article requires a "## Constraints" section'
+      )
+    }
+    const examplesSection = sections.find((s) => s.role === "examples")
+    if (
+      !examplesSection ||
+      !examplesSection.blocks.some((b) => b.kind === "testcase")
+    ) {
+      throw new ContentValidationError(
+        filePath,
+        "sections.Examples",
+        'problem article requires an "## Examples" section with at least one :::testcase block'
+      )
+    }
+    if (!roles.has("solution")) {
+      throw new ContentValidationError(
+        filePath,
+        "sections.Solution",
+        'problem article requires a "## Solution" section'
+      )
+    }
+  }
+
+  const firstParagraph = allNodes.find((n) => n.type === "paragraph")
+  const rawSummary = firstParagraph
+    ? getNodeText(firstParagraph)
+    : collectSearchText(allNodes)
+  const autoSummary =
+    rawSummary.length > 165
+      ? `${rawSummary.slice(0, 162).trimEnd()}...`
+      : rawSummary
+
+  return { sections, autoSummary }
 }
 
 function readYamlFile<T>(
@@ -795,7 +1334,7 @@ export async function loadAllHandbooks(
   const bundles: Record<string, HandbookBundle> = {}
   const search: Record<string, SearchEntry[]> = {}
 
-  const allCardIds = new Map<string, string>()
+  const allArticleIds = new Map<string, string>()
   const relatedChecks: Array<{
     filePath: string
     relatedIds: string[]
@@ -828,7 +1367,7 @@ export async function loadAllHandbooks(
     }
 
     const chaptersMeta: ChapterMeta[] = []
-    const cards: Card[] = []
+    const articles: Article[] = []
 
     for (let chIndex = 0; chIndex < hbConfig.chapters.length; chIndex++) {
       const chapterDirName = hbConfig.chapters[chIndex]
@@ -857,59 +1396,61 @@ export async function loadAllHandbooks(
       const chapterSlug = stripNumericPrefix(chapterDirName)
       const chapterOrder = parseNumericOrder(chapterDirName, chIndex + 1)
 
-      const cardFiles = fs
+      const articleFiles = fs
         .readdirSync(chapterDir, { withFileTypes: true })
         .filter((f) => f.isFile() && f.name.endsWith(".md"))
         .map((f) => f.name)
         .sort()
 
-      if (cardFiles.length === 0) {
+      if (articleFiles.length === 0) {
         throw new ContentValidationError(
           chapterDir,
-          "cards",
-          `chapter "${chapterDirName}" contains no markdown card files`
+          "articles",
+          `chapter "${chapterDirName}" contains no markdown article files`
         )
       }
 
-      for (let cardIndex = 0; cardIndex < cardFiles.length; cardIndex++) {
-        const fileName = cardFiles[cardIndex]
-        const cardFilePath = path.join(chapterDir, fileName)
-        const rawFile = fs.readFileSync(cardFilePath, "utf8")
+      let chapterProblems = 0
+
+      for (let artIndex = 0; artIndex < articleFiles.length; artIndex++) {
+        const fileName = articleFiles[artIndex]
+        const articleFilePath = path.join(chapterDir, fileName)
+        const rawFile = fs.readFileSync(articleFilePath, "utf8")
 
         let parsedMatter: matter.GrayMatterFile<string>
         try {
           parsedMatter = matter(rawFile)
         } catch (err) {
           throw new ContentValidationError(
-            cardFilePath,
+            articleFilePath,
             "frontmatter",
             err instanceof Error ? err.message : "invalid frontmatter YAML"
           )
         }
 
-        const fmResult = cardFrontmatterSchema.safeParse(parsedMatter.data)
+        const fmResult = articleFrontmatterSchema.safeParse(parsedMatter.data)
         if (!fmResult.success) {
-          throw formatZodValidationError(cardFilePath, fmResult.error)
+          throw formatZodValidationError(articleFilePath, fmResult.error)
         }
         const fm = fmResult.data
 
         const fileSlug = stripNumericPrefix(fileName)
-        const cardId = `${hbConfig.id}.${chapterSlug}.${fileSlug}`
-        const existingPath = allCardIds.get(cardId)
+        const articleId = `${hbConfig.id}.${chapterSlug}.${fileSlug}`
+        const existingPath = allArticleIds.get(articleId)
         if (existingPath) {
           throw new ContentValidationError(
-            cardFilePath,
+            articleFilePath,
             "id",
-            `duplicate card id "${cardId}" (already defined in ${existingPath})`
+            `duplicate article id "${articleId}" (already defined in ${existingPath})`
           )
         }
-        allCardIds.set(cardId, cardFilePath)
+        allArticleIds.set(articleId, articleFilePath)
 
         if (fm.mostAsked && fm.revision.length === 0) {
           warnings.push({
-            filePath: cardFilePath,
+            filePath: articleFilePath,
             field: "revision",
-            message: "mostAsked card is missing revision lines",
+            message: "mostAsked article is missing revision lines",
           })
         }
 
@@ -922,62 +1463,66 @@ export async function loadAllHandbooks(
           parsedMatter.content
         ) as unknown as MdastNode
 
-        transformDirectivesAndValidateCode(mdast, cardFilePath, warnings)
+        validateTreeDirectivesAndCode(mdast, articleFilePath, warnings)
         const searchText = collectSearchText(mdast.children ?? [])
-        const { sections, extraMeta } = extractSectionsAndMeta(
-          fm.type,
+        const { sections, autoSummary } = extractArticleSections(
+          fm.kind,
           mdast,
+          fm.problem,
           highlighter,
-          cardFilePath,
-          warnings
+          articleFilePath
         )
 
-        const meta: Record<string, unknown> = { ...extraMeta }
-        if (fm.type === "predict") {
-          if (fm.options) meta.options = fm.options
-          if (fm.answer !== undefined) meta.answer = fm.answer
-        } else if (fm.type === "compare") {
-          meta.left = fm.left
-          meta.right = fm.right
-        } else if (fm.type === "problem") {
-          meta.complexity = fm.complexity
-          meta.approach = fm.approach
+        const blockCount = sections.reduce(
+          (sum, sec) => sum + sec.blocks.length,
+          0
+        )
+        if (fm.kind === "problem") {
+          chapterProblems += 1
         }
 
-        const card: Card = {
-          id: cardId,
+        const article: Article = {
+          id: articleId,
           handbook: hbConfig.id,
           chapter: chapterSlug,
-          order: parseNumericOrder(fileName, cardIndex + 1),
-          type: fm.type,
+          order: parseNumericOrder(fileName, artIndex + 1),
+          kind: fm.kind,
           title: fm.title,
+          summary: fm.summary ?? autoSummary,
           difficulty: fm.difficulty,
           tags: fm.tags,
           mostAsked: fm.mostAsked,
           readTime: fm.readTime ?? estimateReadTime(searchText),
+          sectionCount: sections.length,
+          blockCount,
           related: fm.related,
           revision: fm.revision,
           sections,
-          meta,
+          ...(fm.problem ? { problem: fm.problem } : {}),
           searchText,
         }
 
         if (fm.related.length > 0) {
-          relatedChecks.push({ filePath: cardFilePath, relatedIds: fm.related })
+          relatedChecks.push({
+            filePath: articleFilePath,
+            relatedIds: fm.related,
+          })
         }
 
-        cards.push(card)
+        articles.push(article)
         const searchList = (search[hbConfig.id] ??= [])
         searchList.push({
-          id: card.id,
-          title: card.title,
-          tags: card.tags,
-          searchText: card.searchText,
+          id: article.id,
+          title: article.title,
+          summary: article.summary,
+          tags: article.tags,
+          sectionTitles: sections.map((s) => s.title),
+          searchText: article.searchText,
           chapter: chapterSlug,
           chapterTitle: chapterConfig.title,
-          type: card.type,
-          difficulty: card.difficulty,
-          mostAsked: card.mostAsked,
+          kind: article.kind,
+          difficulty: article.difficulty,
+          mostAsked: article.mostAsked,
         })
       }
 
@@ -989,10 +1534,12 @@ export async function loadAllHandbooks(
         icon: chapterConfig.icon,
         emoji: chapterConfig.emoji,
         description: chapterConfig.description,
-        cardCount: cardFiles.length,
+        articleCount: articleFiles.length,
+        problemCount: chapterProblems,
       })
     }
 
+    const totalProblems = articles.filter((a) => a.kind === "problem").length
     const handbookMeta: HandbookMeta = {
       id: hbConfig.id,
       name: hbConfig.name,
@@ -1003,21 +1550,22 @@ export async function loadAllHandbooks(
       accent2: hbConfig.accent2,
       version: hbConfig.version,
       chapterCount: chaptersMeta.length,
-      cardCount: cards.length,
+      articleCount: articles.length,
+      problemCount: totalProblems,
       chapters: chaptersMeta,
     }
 
     handbooks.push(handbookMeta)
-    bundles[hbConfig.id] = { handbook: handbookMeta, cards }
+    bundles[hbConfig.id] = { handbook: handbookMeta, articles }
   }
 
   for (const check of relatedChecks) {
     for (const relId of check.relatedIds) {
-      if (!allCardIds.has(relId)) {
+      if (!allArticleIds.has(relId)) {
         throw new ContentValidationError(
           check.filePath,
           "related",
-          `related card id "${relId}" does not exist`
+          `related article id "${relId}" does not exist`
         )
       }
     }
@@ -1093,7 +1641,6 @@ export function handbookContentPlugin(
       isSingleMode = config.mode === "single"
     },
     async buildStart() {
-      // Eagerly parse and validate all content during build startup
       await getData()
     },
     configureServer(server) {
@@ -1218,8 +1765,8 @@ export function handbookContentPlugin(
         }
         return [
           `export const handbook = ${JSON.stringify(bundle.handbook)};`,
-          `export const cards = ${JSON.stringify(bundle.cards)};`,
-          `const bundle = { handbook, cards };`,
+          `export const articles = ${JSON.stringify(bundle.articles)};`,
+          `const bundle = { handbook, articles };`,
           `export default bundle;`,
           `if (import.meta.hot) {`,
           `  import.meta.hot.accept((newMod) => {`,

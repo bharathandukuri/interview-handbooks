@@ -1,18 +1,9 @@
 import { useRef, useState, type ChangeEvent } from "react"
 import { Link } from "@tanstack/react-router"
-import {
-  ArrowRight,
-  BarChart3,
-  Check,
-  Download,
-  RotateCcw,
-  Trash2,
-  Upload,
-} from "lucide-react"
+import { ArrowRight, Check, Download, Trash2, Upload } from "lucide-react"
 import { toast } from "sonner"
 import { ProgressBar } from "@/components/features/ProgressBar"
 import { ProgressRing } from "@/components/features/ProgressRing"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ChapterIcon } from "@/components/ui/chapter-icon"
 import {
@@ -23,11 +14,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { DifficultyBadge } from "@/components/ui/difficulty-badge"
 import { InlineCodeTitle } from "@/components/ui/inline-code-title"
 import {
-  getCardsForChapter,
-  getOrderedCards,
+  getArticlesForChapter,
+  getOrderedArticles,
   getProgressCounts,
 } from "@/lib/selectors"
 import { stripInlineCode } from "@/lib/text"
@@ -56,10 +46,10 @@ export function ProgressView({ bundle }: ProgressViewProps) {
   const [pendingImport, setPendingImport] = useState<PendingImport | null>(null)
   const [resetOpen, setResetOpen] = useState(false)
 
-  const overall = getProgressCounts(bundle.cards, statusMap)
-  const orderedCards = getOrderedCards(bundle)
-  const revisitCards = orderedCards.filter(
-    (card) => statusMap[card.id] === "revisit"
+  const overall = getProgressCounts(bundle.articles, statusMap)
+  const orderedArticles = getOrderedArticles(bundle)
+  const revisitArticles = orderedArticles.filter(
+    (article) => statusMap[article.id] === "revisit"
   )
   const chapterTitles = new Map(
     bundle.handbook.chapters.map((chapter) => [chapter.slug, chapter.title])
@@ -124,60 +114,33 @@ export function ProgressView({ bundle }: ProgressViewProps) {
   }
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-2xl border border-border bg-surface p-6 shadow-(--shadow-card)">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface-2 px-2.5 py-1 text-xs text-muted-foreground">
-              <BarChart3 className="size-3.5 text-brand" aria-hidden="true" />
-              <span>Progress Overview</span>
-            </div>
-            <h1 className="font-heading text-2xl font-semibold tracking-tight">
-              {bundle.handbook.name} Mastery
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              {overall.known} known · {overall.revisit} revisit ·{" "}
-              {overall.untouched} untouched
-            </p>
-          </div>
-
-          <ProgressRing
-            value={overall.percent}
-            size={72}
-            strokeWidth={5}
-            showValue
-            label={`${bundle.handbook.name} overall progress`}
-          />
+    <div className="mx-auto max-w-4xl space-y-8">
+      <section className="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 pb-6">
+        <div className="space-y-1">
+          <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
+            {bundle.handbook.name} Progress
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {overall.completed} completed · {overall.revisit} revisit ·{" "}
+            {overall.untouched} untouched
+          </p>
         </div>
 
-        <div className="mt-5 grid grid-cols-3 gap-3">
-          <div className="rounded-xl border border-border bg-surface-2/60 px-3.5 py-2.5">
-            <div className="font-mono text-lg font-semibold text-[var(--easy)] tabular-nums">
-              {overall.known}
-            </div>
-            <div className="text-xs text-muted-foreground">Known</div>
-          </div>
-          <div className="rounded-xl border border-border bg-surface-2/60 px-3.5 py-2.5">
-            <div className="font-mono text-lg font-semibold text-[var(--medium)] tabular-nums">
-              {overall.revisit}
-            </div>
-            <div className="text-xs text-muted-foreground">Revisit</div>
-          </div>
-          <div className="rounded-xl border border-border bg-surface-2/60 px-3.5 py-2.5">
-            <div className="font-mono text-lg font-semibold text-foreground tabular-nums">
-              {overall.untouched}
-            </div>
-            <div className="text-xs text-muted-foreground">Untouched</div>
-          </div>
-        </div>
+        <ProgressRing
+          value={overall.percent}
+          size={64}
+          strokeWidth={5}
+          showValue
+          label={`${bundle.handbook.name} overall progress`}
+        />
       </section>
 
-      <section className="space-y-4 rounded-2xl border border-border bg-surface p-6 shadow-(--shadow-card)">
+      <section className="space-y-4">
         <h2 className="font-heading text-base font-semibold">By chapter</h2>
-        <div className="space-y-4">
+        <div className="space-y-4 rounded-xl border border-border bg-surface p-5">
           {bundle.handbook.chapters.map((chapter) => {
-            const chapterCards = getCardsForChapter(bundle, chapter.slug)
-            const counts = getProgressCounts(chapterCards, statusMap)
+            const chapterArticles = getArticlesForChapter(bundle, chapter.slug)
+            const counts = getProgressCounts(chapterArticles, statusMap)
             return (
               <div key={chapter.slug} className="space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -200,7 +163,7 @@ export function ProgressView({ bundle }: ProgressViewProps) {
                       </span>
                     )}
                     <span className="text-muted-foreground">
-                      {counts.known}/{counts.total} ({counts.percent}%)
+                      {counts.completed}/{counts.total} ({counts.percent}%)
                     </span>
                   </div>
                 </div>
@@ -214,51 +177,35 @@ export function ProgressView({ bundle }: ProgressViewProps) {
         </div>
       </section>
 
-      <section className="space-y-4 rounded-2xl border border-border bg-surface p-6 shadow-(--shadow-card)">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <RotateCcw
-              className="size-4 text-[var(--medium)]"
-              aria-hidden="true"
-            />
-            <h2 className="font-heading text-base font-semibold">
-              Cards to revisit
-            </h2>
-          </div>
-          <Badge variant="secondary" className="font-mono text-xs tabular-nums">
-            {revisitCards.length}
-          </Badge>
-        </div>
+      <section className="space-y-4">
+        <h2 className="font-heading text-base font-semibold">
+          Articles to revisit ({revisitArticles.length})
+        </h2>
 
-        {revisitCards.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border bg-surface-2/40 p-6 text-center">
-            <p className="text-sm font-medium text-foreground">
-              No cards flagged for revisit.
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Mark tricky cards as Revisit while studying to collect them here.
+        {revisitArticles.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-border p-6 text-center">
+            <p className="text-sm text-muted-foreground">
+              No articles flagged for revisit.
             </p>
           </div>
         ) : (
-          <div className="grid gap-2.5">
-            {revisitCards.map((card) => (
+          <div className="divide-y divide-border/80 rounded-xl border border-border bg-surface">
+            {revisitArticles.map((article) => (
               <div
-                key={card.id}
-                className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-2/40 p-3.5 transition-colors hover:border-[var(--accent-ring)]"
+                key={article.id}
+                className="group flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-surface-2/40"
               >
                 <Link
-                  to="/$hb/t/$cardId"
-                  params={{ hb: bundle.handbook.id, cardId: card.id }}
-                  className="min-w-0 flex-1 space-y-1"
+                  to="/$hb/a/$articleId"
+                  params={{ hb: bundle.handbook.id, articleId: article.id }}
+                  className="min-w-0 flex-1 space-y-0.5"
                 >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <DifficultyBadge difficulty={card.difficulty} />
-                    <span className="font-mono text-xs text-text-faint">
-                      {chapterTitles.get(card.chapter) ?? card.chapter}
-                    </span>
-                  </div>
                   <div className="font-heading text-sm font-semibold text-foreground group-hover:text-brand">
-                    <InlineCodeTitle text={card.title} />
+                    <InlineCodeTitle text={article.title} />
+                  </div>
+                  <div className="font-mono text-xs text-text-faint">
+                    {chapterTitles.get(article.chapter) ?? article.chapter} ·{" "}
+                    {article.difficulty}
                   </div>
                 </Link>
 
@@ -267,17 +214,17 @@ export function ProgressView({ bundle }: ProgressViewProps) {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    onClick={() => setStatus(card.id, "known")}
-                    aria-label={`Mark ${stripInlineCode(card.title)} as known`}
+                    onClick={() => setStatus(article.id, "completed")}
+                    aria-label={`Mark ${stripInlineCode(article.title)} as completed`}
                     className="gap-1 text-xs text-muted-foreground hover:text-[var(--easy)]"
                   >
                     <Check className="size-3.5" aria-hidden="true" />
-                    <span className="hidden sm:inline">Mark known</span>
+                    <span className="hidden sm:inline">Complete</span>
                   </Button>
                   <Link
-                    to="/$hb/t/$cardId"
-                    params={{ hb: bundle.handbook.id, cardId: card.id }}
-                    aria-label={`Open ${stripInlineCode(card.title)}`}
+                    to="/$hb/a/$articleId"
+                    params={{ hb: bundle.handbook.id, articleId: article.id }}
+                    aria-label={`Open ${stripInlineCode(article.title)}`}
                     className="rounded-md p-1.5 text-muted-foreground transition-colors hover:text-brand"
                   >
                     <ArrowRight className="size-4" aria-hidden="true" />
@@ -289,14 +236,13 @@ export function ProgressView({ bundle }: ProgressViewProps) {
         )}
       </section>
 
-      <section className="space-y-4 rounded-2xl border border-border bg-surface p-6 shadow-(--shadow-card)">
+      <section className="space-y-3 border-t border-border/70 pt-6">
         <div className="space-y-1">
           <h2 className="font-heading text-base font-semibold">
             Backup &amp; reset
           </h2>
           <p className="text-xs text-muted-foreground">
-            Study progress is saved locally in this browser. Export a JSON
-            backup anytime or restore from a saved file.
+            Reading progress is saved locally in this browser.
           </p>
         </div>
 
@@ -356,14 +302,14 @@ export function ProgressView({ bundle }: ProgressViewProps) {
               <span className="font-mono text-foreground">
                 {pendingImport?.fileName}
               </span>{" "}
-              will overwrite your current study statuses, bookmarks, and reading
-              history across handbooks.
+              will overwrite your current completion statuses, bookmarks, and
+              reading history across handbooks.
             </DialogDescription>
           </DialogHeader>
 
           {pendingImport && (
             <div className="rounded-xl border border-border bg-surface-2 px-3.5 py-2.5 font-mono text-xs text-muted-foreground">
-              {pendingImport.statusCount} card status
+              {pendingImport.statusCount} article status
               {pendingImport.statusCount === 1 ? "" : "es"} ·{" "}
               {pendingImport.bookmarkCount} bookmark
               {pendingImport.bookmarkCount === 1 ? "" : "s"}
@@ -388,11 +334,10 @@ export function ProgressView({ bundle }: ProgressViewProps) {
       <Dialog open={resetOpen} onOpenChange={setResetOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Reset all study progress?</DialogTitle>
+            <DialogTitle>Reset all reading progress?</DialogTitle>
             <DialogDescription>
-              This permanently clears all Known and Revisit statuses, bookmarks,
-              and resume history in this browser. Export a JSON backup first if
-              you want to keep your progress.
+              This permanently clears all Completed and Revisit statuses,
+              bookmarks, and resume history in this browser.
             </DialogDescription>
           </DialogHeader>
 

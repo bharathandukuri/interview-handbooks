@@ -33,9 +33,9 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { getHandbooksMeta } from "@/lib/content"
-import { getCardsForChapter, getProgressCounts } from "@/lib/selectors"
-import type { HandbookBundle } from "@/lib/types"
+import { getArticlesForChapter, getProgressCounts } from "@/lib/selectors"
 import { stripInlineCode } from "@/lib/text"
+import type { HandbookBundle } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { useProgressStore } from "@/store/useProgressStore"
 import { useSettingsStore } from "@/store/useSettingsStore"
@@ -44,7 +44,7 @@ interface HandbookSidebarProps {
   bundle: HandbookBundle
   activePath: string
   activeChapterSlug?: string
-  activeCardId?: string
+  activeArticleId?: string
   onResizeWidth?: (width: number) => void
   onResetWidth?: () => void
 }
@@ -53,7 +53,7 @@ export function HandbookSidebar({
   bundle,
   activePath,
   activeChapterSlug,
-  activeCardId,
+  activeArticleId,
   onResizeWidth,
   onResetWidth,
 }: HandbookSidebarProps) {
@@ -132,7 +132,7 @@ export function HandbookSidebar({
 
       <SidebarContent className="overflow-x-hidden overflow-y-auto">
         <SidebarGroup>
-          <SidebarGroupLabel>Study</SidebarGroupLabel>
+          <SidebarGroupLabel>Learn</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {navItems.map((item) => {
@@ -174,8 +174,8 @@ export function HandbookSidebar({
           <SidebarGroupContent>
             <SidebarMenu className="gap-1">
               {handbook.chapters.map((ch) => {
-                const cards = getCardsForChapter(bundle, ch.slug)
-                const counts = getProgressCounts(cards, statusMap)
+                const articles = getArticlesForChapter(bundle, ch.slug)
+                const counts = getProgressCounts(articles, statusMap)
                 const chapterKey = `${handbook.id}.${ch.slug}`
                 const isCurrentChapter = activeChapterSlug === ch.slug
                 const defaultExpanded =
@@ -191,7 +191,7 @@ export function HandbookSidebar({
                       <SidebarMenuButton
                         asChild
                         isActive={isCurrentChapter}
-                        tooltip={`${ch.title} (${counts.known}/${counts.total})`}
+                        tooltip={`${ch.title} (${counts.completed}/${counts.total})`}
                       >
                         <Link
                           to="/$hb/c/$chapter"
@@ -227,7 +227,7 @@ export function HandbookSidebar({
                       <div className="flex min-w-0 items-center gap-1">
                         <SidebarMenuButton
                           asChild
-                          isActive={isCurrentChapter && !activeCardId}
+                          isActive={isCurrentChapter && !activeArticleId}
                           className="min-w-0 flex-1"
                         >
                           <Link
@@ -240,7 +240,7 @@ export function HandbookSidebar({
                               icon={ch.icon}
                               emoji={ch.emoji}
                               className={
-                                isCurrentChapter && !activeCardId
+                                isCurrentChapter && !activeArticleId
                                   ? "text-brand"
                                   : "text-muted-foreground"
                               }
@@ -258,7 +258,7 @@ export function HandbookSidebar({
                             className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 font-mono text-[11px] text-text-faint tabular-nums transition-colors hover:bg-sidebar-accent hover:text-foreground"
                           >
                             <span>
-                              {counts.known}/{counts.total}
+                              {counts.completed}/{counts.total}
                             </span>
                             <ChevronRight
                               className="size-3.5 transition-transform duration-(--duration-fast) group-data-[state=open]/collapsible:rotate-90"
@@ -270,48 +270,50 @@ export function HandbookSidebar({
 
                       <CollapsibleContent>
                         <SidebarMenuSub className="mr-0 pr-0">
-                          {cards.map((card) => {
-                            const cardStatus = statusMap[card.id]
-                            const isCurrentCard = activeCardId === card.id
+                          {articles.map((article) => {
+                            const articleStatus = statusMap[article.id]
+                            const isCurrentArticle =
+                              activeArticleId === article.id
 
                             return (
                               <SidebarMenuSubItem
-                                key={card.id}
+                                key={article.id}
                                 className="min-w-0"
                               >
                                 <SidebarMenuSubButton
                                   asChild
                                   size="sm"
-                                  isActive={isCurrentCard}
+                                  isActive={isCurrentArticle}
                                   className="min-w-0"
                                 >
                                   <Link
-                                    to="/$hb/t/$cardId"
+                                    to="/$hb/a/$articleId"
                                     params={{
                                       hb: handbook.id,
-                                      cardId: card.id,
+                                      articleId: article.id,
                                     }}
                                     onClick={closeMobileIfNeeded}
                                     className={cn(
                                       "flex w-full min-w-0 items-center gap-2",
-                                      isCurrentCard && "font-medium text-brand"
+                                      isCurrentArticle &&
+                                        "font-medium text-brand"
                                     )}
                                   >
                                     <span
                                       className={cn(
                                         "size-1.5 shrink-0 rounded-full",
-                                        cardStatus === "known"
+                                        articleStatus === "completed"
                                           ? "bg-[var(--easy)]"
-                                          : cardStatus === "revisit"
+                                          : articleStatus === "revisit"
                                             ? "bg-[var(--medium)]"
-                                            : isCurrentCard
+                                            : isCurrentArticle
                                               ? "bg-brand"
                                               : "bg-border"
                                       )}
                                       aria-hidden="true"
                                     />
                                     <span className="min-w-0 flex-1 truncate">
-                                      {stripInlineCode(card.title)}
+                                      {stripInlineCode(article.title)}
                                     </span>
                                   </Link>
                                 </SidebarMenuSubButton>
@@ -333,7 +335,7 @@ export function HandbookSidebar({
         <SidebarFooter className="border-t border-sidebar-border p-2">
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild size="sm" tooltip="Switch handbook">
+              <SidebarMenuButton asChild size="sm" tooltip="Switch track">
                 <Link to="/" onClick={closeMobileIfNeeded}>
                   <ArrowLeftRight
                     className="text-muted-foreground"

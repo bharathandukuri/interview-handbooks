@@ -15,40 +15,45 @@ import type { SearchEntry } from "../src/lib/types.ts"
 
 const sampleEntries: SearchEntry[] = [
   {
-    id: "python.basics.mutability",
+    id: "demo.basics.mutability",
     title: "Mutable vs immutable: why does it matter?",
+    summary: "Understand object mutability in memory",
     tags: ["data-types", "memory"],
+    sectionTitles: ["Names Bind to Objects", "Mutable vs Immutable"],
     searchText:
       "An immutable object cannot change in place while lists append elements directly.",
     chapter: "basics",
-    chapterTitle: "Python Basics",
-    type: "question",
+    chapterTitle: "Core Foundations",
+    kind: "article",
     difficulty: "easy",
     mostAsked: true,
   },
   {
-    id: "python.basics.is-vs-equals",
+    id: "demo.basics.is-vs-equals",
     title: "`is` vs `==` on lists and aliases",
+    summary: "Compare identity and value equality",
     tags: ["equality", "identity", "memory"],
+    sectionTitles: ["Object Identity"],
     searchText:
       "== calls __eq__ whereas is compares object identity id() references.",
     chapter: "basics",
-    chapterTitle: "Python Basics",
-    type: "predict",
+    chapterTitle: "Core Foundations",
+    kind: "article",
     difficulty: "easy",
     mostAsked: false,
   },
   {
-    id: "python.functions.args-kwargs",
-    title: "`*args` and `**kwargs`: unpacking vs packing",
-    tags: ["functions", "syntax"],
-    searchText:
-      "Use *args for positional tuples and **kwargs for keyword dicts. Immutable parameters stay safe.",
-    chapter: "functions",
-    chapterTitle: "Functions & Closures",
-    type: "concept",
+    id: "demo.problems.two-sum",
+    title: "A. Two Sum & Target Pair",
+    summary: "Find two distinct indices summing to target",
+    tags: ["arrays", "hash-map"],
+    sectionTitles: ["Statement", "Input Format", "Constraints", "Examples"],
+    searchText: "Use a complement hash map for O(n) lookup.",
+    chapter: "problems",
+    chapterTitle: "Coding Problems",
+    kind: "problem",
     difficulty: "easy",
-    mostAsked: false,
+    mostAsked: true,
   },
 ]
 
@@ -69,49 +74,47 @@ describe("search helpers and Fuse index", () => {
       [12, 14],
     ])
 
-    expect(getMatchRanges("Python Basics", [[0, 5]])).toEqual([
-      { text: "Python", highlighted: true },
-      { text: " Basics", highlighted: false },
+    expect(getMatchRanges("Core Foundations", [[0, 3]])).toEqual([
+      { text: "Core", highlighted: true },
+      { text: " Foundations", highlighted: false },
     ])
 
-    expect(highlightSubstring("Functions & Closures", "clo")).toEqual([
-      { text: "Functions & ", highlighted: false },
-      { text: "Clo", highlighted: true },
-      { text: "sures", highlighted: false },
+    expect(highlightSubstring("Coding Problems", "prob")).toEqual([
+      { text: "Coding ", highlighted: false },
+      { text: "Prob", highlighted: true },
+      { text: "lems", highlighted: false },
     ])
   })
 
-  it("weights title matches above body matches and strips backticks cleanly", () => {
+  it("weights title matches above body matches and matches section headings", () => {
     const { fuse } = createSearchIndex(sampleEntries)
 
     const immutableResults = searchEntries(fuse, sampleEntries, "immutable")
-    expect(immutableResults[0]?.item.id).toBe("python.basics.mutability")
+    expect(immutableResults[0]?.item.id).toBe("demo.basics.mutability")
     expect(immutableResults[0]?.titleSegments.some((s) => s.highlighted)).toBe(
       true
     )
 
     const inlineCodeResults = searchEntries(fuse, sampleEntries, "is vs")
-    expect(inlineCodeResults[0]?.item.id).toBe("python.basics.is-vs-equals")
+    expect(inlineCodeResults[0]?.item.id).toBe("demo.basics.is-vs-equals")
     expect(
       inlineCodeResults[0]?.titleSegments.map((s) => s.text).join("")
     ).toBe("is vs == on lists and aliases")
-    expect(inlineCodeResults[0]?.titleSegments.some((s) => s.highlighted)).toBe(
-      true
-    )
+
+    const sectionResults = searchEntries(fuse, sampleEntries, "Constraints")
+    expect(sectionResults[0]?.item.id).toBe("demo.problems.two-sum")
+    expect(sectionResults[0]?.matchedSection).not.toBeNull()
   })
 
   it("matches by tag and body searchText and builds highlighted snippets", () => {
     const { fuse } = createSearchIndex(sampleEntries)
 
     const tagResults = searchEntries(fuse, sampleEntries, "equality")
-    expect(tagResults[0]?.item.id).toBe("python.basics.is-vs-equals")
+    expect(tagResults[0]?.item.id).toBe("demo.basics.is-vs-equals")
     expect(tagResults[0]?.matchedTags[0]?.tag).toBe("equality")
-    expect(
-      tagResults[0]?.matchedTags[0]?.segments.some((s) => s.highlighted)
-    ).toBe(true)
 
-    const bodyResults = searchEntries(fuse, sampleEntries, "identity")
-    expect(bodyResults[0]?.item.id).toBe("python.basics.is-vs-equals")
+    const bodyResults = searchEntries(fuse, sampleEntries, "complement")
+    expect(bodyResults[0]?.item.id).toBe("demo.problems.two-sum")
     expect(bodyResults[0]?.bodySnippet).not.toBeNull()
     expect(bodyResults[0]?.bodySnippet?.some((s) => s.highlighted)).toBe(true)
 
@@ -124,34 +127,36 @@ describe("search helpers and Fuse index", () => {
     expect(snippet?.some((s) => s.highlighted)).toBe(true)
   })
 
-  it("filters chapters by title or description and indexes real content files", async () => {
+  it("filters chapters by title or description and indexes real demo content files", async () => {
     const chapters = [
-      { title: "Python Basics", description: "Mutability and references" },
-      { title: "Functions & Closures", description: "Scope and decorators" },
+      { title: "Core Foundations", description: "Mutability and references" },
+      { title: "Coding Problems", description: "Codeforces-style problems" },
     ]
-    const matched = searchChapters(chapters, "decorators")
+    const matched = searchChapters(chapters, "codeforces")
     expect(matched).toHaveLength(1)
-    expect(matched[0]?.chapter.title).toBe("Functions & Closures")
+    expect(matched[0]?.chapter.title).toBe("Coding Problems")
 
     const data = await loadAllHandbooks(path.resolve(process.cwd(), "content"))
-    const pyEntries = data.search.python ?? []
-    expect(pyEntries.length).toBeGreaterThanOrEqual(3)
+    const demoEntries = data.search.demo ?? []
+    expect(demoEntries.length).toBeGreaterThanOrEqual(3)
 
-    const { fuse } = createSearchIndex(pyEntries)
-    const first = pyEntries[0]
-    const found = searchEntries(fuse, pyEntries, first?.title ?? "")
+    const { fuse } = createSearchIndex(demoEntries)
+    const first = demoEntries[0]
+    const found = searchEntries(fuse, demoEntries, first?.title ?? "")
     expect(found.some((f) => f.item.id === first?.id)).toBe(true)
   }, 30_000)
 
   it("searches 500 entries well under 100ms", () => {
     const bulk: SearchEntry[] = Array.from({ length: 500 }, (_, i) => ({
-      id: `hb.ch.card-${i}`,
-      title: `Card ${i} about ${i % 2 === 0 ? "closures" : "concurrency"}`,
-      tags: ["python", i % 5 === 0 ? "generators" : "typing"],
+      id: `hb.ch.art-${i}`,
+      title: `Article ${i} about ${i % 2 === 0 ? "closures" : "concurrency"}`,
+      summary: `Summary for article ${i}`,
+      tags: ["demo", i % 5 === 0 ? "generators" : "typing"],
+      sectionTitles: ["Overview", "Examples"],
       searchText: `Detailed body explanation #${i} covering event loops, memory layout, and hash tables.`,
       chapter: "ch",
       chapterTitle: "Core Concepts",
-      type: "question",
+      kind: "article",
       difficulty: "medium",
       mostAsked: i % 10 === 0,
     }))

@@ -15,7 +15,9 @@ interface RichContentProps {
 
 const CALLOUT_VARIANTS = new Set<string>([
   "tip",
+  "note",
   "pitfall",
+  "warning",
   "insight",
   "complexity",
 ])
@@ -132,6 +134,8 @@ function renderDomNode(
   const props: Record<string, unknown> = { key }
   const classAttr = el.getAttribute("class")
   if (classAttr) props.className = classAttr
+  const idAttr = el.getAttribute("id")
+  if (idAttr && /^h[1-6]$/.test(tag)) props.id = idAttr
   if (tag === "a") {
     const href = el.getAttribute("href") ?? ""
     if (

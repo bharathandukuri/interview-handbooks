@@ -32,52 +32,52 @@ export const appHotkeys = defineAppHotkeys({
     },
     options: { ignoreInputs: true },
   },
-  "card.reveal": {
-    hotkey: "Space",
-    scope: "card",
+  "article.complete": {
+    hotkey: "C",
+    scope: "article",
     meta: {
-      name: "Reveal answer",
-      description: "Reveal hidden answer or output",
+      name: "Mark completed",
+      description: "Mark current article as completed",
     },
-    options: { ignoreInputs: true, preventDefault: true },
-  },
-  "card.known": {
-    hotkey: "K",
-    scope: "card",
-    meta: { name: "Mark known", description: "Mark current card as known" },
     options: { ignoreInputs: true },
   },
-  "card.revisit": {
+  "article.revisit": {
     hotkey: "R",
-    scope: "card",
+    scope: "article",
     meta: {
       name: "Mark revisit",
-      description: "Mark current card for revisit",
+      description: "Flag current article for revisit",
     },
     options: { ignoreInputs: true },
   },
-  "card.prev": {
+  "article.prev": {
     hotkey: "ArrowLeft",
-    scope: "card",
-    meta: { name: "Previous card", description: "Navigate to previous card" },
+    scope: "article",
+    meta: {
+      name: "Previous article",
+      description: "Navigate to previous article",
+    },
     options: { ignoreInputs: true },
   },
-  "card.next": {
+  "article.next": {
     hotkey: "ArrowRight",
-    scope: "card",
-    meta: { name: "Next card", description: "Navigate to next card" },
+    scope: "article",
+    meta: { name: "Next article", description: "Navigate to next article" },
     options: { ignoreInputs: true },
   },
-  "card.back": {
+  "article.back": {
     hotkey: "B",
-    scope: "card",
-    meta: { name: "Back to chapter", description: "Return to chapter list" },
+    scope: "article",
+    meta: {
+      name: "Back to chapter",
+      description: "Return to chapter curriculum",
+    },
     options: { ignoreInputs: true },
   },
   "nav.home": {
     hotkey: ["G", "H"],
     scope: "global",
-    meta: { name: "Go home", description: "Navigate to handbook home" },
+    meta: { name: "Go home", description: "Navigate to handbook overview" },
     options: { ignoreInputs: true, timeout: 800 },
   },
 })
@@ -168,68 +168,59 @@ export function getShortcutGroups(
           name: appHotkeys["nav.home"].meta?.name ?? "Go home",
           description:
             appHotkeys["nav.home"].meta?.description ??
-            "Navigate to handbook home",
+            "Navigate to handbook overview",
           keys: navHomeKeys,
           mode: "sequence",
         },
       ],
     },
     {
-      id: "card",
-      title: "Card reader",
+      id: "article",
+      title: "Article reader",
       items: [
         {
-          id: "card.reveal",
-          name: appHotkeys["card.reveal"].meta?.name ?? "Reveal answer",
+          id: "article.complete",
+          name: appHotkeys["article.complete"].meta?.name ?? "Mark completed",
           description:
-            appHotkeys["card.reveal"].meta?.description ??
-            "Reveal hidden answer or output",
-          keys: [fmt(appHotkeys["card.reveal"].hotkey ?? "Space")],
+            appHotkeys["article.complete"].meta?.description ??
+            "Mark current article as completed",
+          keys: [fmt(appHotkeys["article.complete"].hotkey ?? "C")],
           mode: "single",
         },
         {
-          id: "card.known",
-          name: appHotkeys["card.known"].meta?.name ?? "Mark known",
+          id: "article.revisit",
+          name: appHotkeys["article.revisit"].meta?.name ?? "Mark revisit",
           description:
-            appHotkeys["card.known"].meta?.description ??
-            "Mark current card as known",
-          keys: [fmt(appHotkeys["card.known"].hotkey ?? "K")],
+            appHotkeys["article.revisit"].meta?.description ??
+            "Flag current article for revisit",
+          keys: [fmt(appHotkeys["article.revisit"].hotkey ?? "R")],
           mode: "single",
         },
         {
-          id: "card.revisit",
-          name: appHotkeys["card.revisit"].meta?.name ?? "Mark revisit",
+          id: "article.prev",
+          name: appHotkeys["article.prev"].meta?.name ?? "Previous article",
           description:
-            appHotkeys["card.revisit"].meta?.description ??
-            "Mark current card for revisit",
-          keys: [fmt(appHotkeys["card.revisit"].hotkey ?? "R")],
-          mode: "single",
-        },
-        {
-          id: "card.prev",
-          name: appHotkeys["card.prev"].meta?.name ?? "Previous card",
-          description:
-            appHotkeys["card.prev"].meta?.description ??
-            "Navigate to previous card",
-          keys: [fmt(appHotkeys["card.prev"].hotkey ?? "ArrowLeft"), "P"],
+            appHotkeys["article.prev"].meta?.description ??
+            "Navigate to previous article",
+          keys: [fmt(appHotkeys["article.prev"].hotkey ?? "ArrowLeft"), "P"],
           mode: "alternatives",
         },
         {
-          id: "card.next",
-          name: appHotkeys["card.next"].meta?.name ?? "Next card",
+          id: "article.next",
+          name: appHotkeys["article.next"].meta?.name ?? "Next article",
           description:
-            appHotkeys["card.next"].meta?.description ??
-            "Navigate to next card",
-          keys: [fmt(appHotkeys["card.next"].hotkey ?? "ArrowRight"), "N"],
+            appHotkeys["article.next"].meta?.description ??
+            "Navigate to next article",
+          keys: [fmt(appHotkeys["article.next"].hotkey ?? "ArrowRight"), "N"],
           mode: "alternatives",
         },
         {
-          id: "card.back",
-          name: appHotkeys["card.back"].meta?.name ?? "Back to chapter",
+          id: "article.back",
+          name: appHotkeys["article.back"].meta?.name ?? "Back to chapter",
           description:
-            appHotkeys["card.back"].meta?.description ??
-            "Return to chapter list",
-          keys: [fmt(appHotkeys["card.back"].hotkey ?? "B")],
+            appHotkeys["article.back"].meta?.description ??
+            "Return to chapter curriculum",
+          keys: [fmt(appHotkeys["article.back"].hotkey ?? "B")],
           mode: "single",
         },
       ],

@@ -1,277 +1,309 @@
 import { describe, expect, it } from "vitest"
+import { articleFilterSearchSchema } from "../src/lib/search-params.ts"
 import {
-  filterCards,
-  getAdjacentCards,
-  getCardsForChapter,
+  filterArticles,
+  getAdjacentArticles,
+  getArticlesForChapter,
   getChapterTags,
-  getNextUnseenCard,
-  getOrderedCards,
+  getNextUnseenArticle,
+  getOrderedArticles,
   getProgressCounts,
-  getRelatedCardsInfo,
+  getRelatedArticlesInfo,
 } from "../src/lib/selectors.ts"
-import type { Card, CardStatus, HandbookBundle } from "../src/lib/types.ts"
+import type { HandbookBundle } from "../src/lib/types.ts"
+import { splitInlineCode, stripInlineCode } from "../src/lib/text.ts"
+import { formatHotkeyLabel, getShortcutGroups } from "../src/lib/keyboard.ts"
 
-function makeCard(
-  overrides: Partial<Card> & Pick<Card, "id" | "chapter" | "order" | "title">
-): Card {
-  return {
-    handbook: "test",
-    type: "question",
-    difficulty: "medium",
-    tags: [],
-    mostAsked: false,
-    readTime: 2,
-    related: [],
-    revision: [],
-    sections: { answer: "<p>Answer</p>" },
-    meta: {},
-    searchText: overrides.title.toLowerCase(),
-    ...overrides,
-  }
-}
-
-const bundle: HandbookBundle = {
+const mockBundle: HandbookBundle = {
   handbook: {
-    id: "test",
-    name: "Test Handbook",
-    tagline: "Selector test fixture",
+    id: "demo",
+    name: "Demo",
+    tagline: "Test",
     icon: "python",
     accent: "#4a90e2",
     accent2: "#ffd43b",
     version: 1,
     chapterCount: 2,
-    cardCount: 4,
+    articleCount: 3,
+    problemCount: 1,
     chapters: [
       {
-        slug: "alpha",
-        dirName: "01-alpha",
+        slug: "basics",
+        dirName: "01-basics",
         order: 1,
-        title: "Alpha",
-        emoji: "🅰️",
-        description: "First chapter",
-        cardCount: 2,
+        title: "Basics",
+        emoji: "🧱",
+        description: "Basics chapter",
+        articleCount: 2,
+        problemCount: 0,
       },
       {
-        slug: "beta",
-        dirName: "02-beta",
+        slug: "problems",
+        dirName: "02-problems",
         order: 2,
-        title: "Beta",
-        emoji: "🅱️",
-        description: "Second chapter",
-        cardCount: 2,
+        title: "Problems",
+        emoji: "💻",
+        description: "Problems chapter",
+        articleCount: 1,
+        problemCount: 1,
       },
     ],
   },
-  cards: [
-    makeCard({
-      id: "test.beta.zebra",
-      chapter: "beta",
-      order: 2,
-      title: "Zebra async await",
-      difficulty: "hard",
-      tags: ["async", "concurrency"],
-      mostAsked: true,
-      related: ["test.alpha.basics", "test.missing.custom-slug-name"],
-    }),
-    makeCard({
-      id: "test.alpha.second",
-      chapter: "alpha",
-      order: 2,
-      title: "Alpha decorators",
-      difficulty: "medium",
-      tags: ["functions", "syntax"],
-      mostAsked: false,
-    }),
-    makeCard({
-      id: "test.alpha.basics",
-      chapter: "alpha",
+  articles: [
+    {
+      id: "demo.problems.two-sum",
+      handbook: "demo",
+      chapter: "problems",
       order: 1,
-      title: "Basics memory model",
+      kind: "problem",
+      title: "A. Two Sum",
+      summary: "Find pair indices",
       difficulty: "easy",
-      tags: ["memory", "syntax"],
-      mostAsked: true,
-    }),
-    makeCard({
-      id: "test.beta.first",
-      chapter: "beta",
-      order: 1,
-      title: "Beta iterators",
-      difficulty: "medium",
-      tags: ["iteration"],
+      tags: ["arrays", "hash-map"],
       mostAsked: false,
-    }),
+      readTime: 4,
+      sectionCount: 1,
+      blockCount: 1,
+      related: ["demo.basics.mutability"],
+      revision: [],
+      sections: [
+        {
+          id: "statement",
+          title: "Statement",
+          order: 1,
+          role: "statement",
+          subheadings: [],
+          blocks: [{ id: "b1", kind: "prose", html: "<p>Solve</p>" }],
+        },
+      ],
+      searchText: "two sum hash map",
+    },
+    {
+      id: "demo.basics.equals",
+      handbook: "demo",
+      chapter: "basics",
+      order: 2,
+      kind: "article",
+      title: "is vs ==",
+      summary: "Identity vs value",
+      difficulty: "medium",
+      tags: ["memory", "operators"],
+      mostAsked: true,
+      readTime: 2,
+      sectionCount: 1,
+      blockCount: 1,
+      related: [],
+      revision: [],
+      sections: [
+        {
+          id: "overview",
+          title: "Overview",
+          order: 1,
+          role: "standard",
+          subheadings: [],
+          blocks: [{ id: "b2", kind: "prose", html: "<p>Compare</p>" }],
+        },
+      ],
+      searchText: "is vs equals",
+    },
+    {
+      id: "demo.basics.mutability",
+      handbook: "demo",
+      chapter: "basics",
+      order: 1,
+      kind: "article",
+      title: "Mutable vs immutable",
+      summary: "Object mutability",
+      difficulty: "hard",
+      tags: ["memory", "data-types"],
+      mostAsked: true,
+      readTime: 3,
+      sectionCount: 1,
+      blockCount: 1,
+      related: ["demo.basics.equals"],
+      revision: ["Strings are immutable"],
+      sections: [
+        {
+          id: "overview",
+          title: "Overview",
+          order: 1,
+          role: "standard",
+          subheadings: [],
+          blocks: [{ id: "b3", kind: "prose", html: "<p>Yes</p>" }],
+        },
+      ],
+      searchText: "mutable immutable",
+    },
   ],
 }
 
-describe("selectors unit suite", () => {
-  it("sorts cards within a chapter and globally across chapters", () => {
-    expect(getCardsForChapter(bundle, "alpha").map((c) => c.id)).toEqual([
-      "test.alpha.basics",
-      "test.alpha.second",
+describe("articleFilterSearchSchema", () => {
+  it("validates query params and normalizes mostAsked=1", () => {
+    const parsed = articleFilterSearchSchema.parse({
+      difficulty: "hard",
+      kind: "problem",
+      tag: "memory",
+      status: "revisit",
+      mostAsked: 1,
+      sort: "alpha",
+    })
+    expect(parsed).toEqual({
+      difficulty: "hard",
+      kind: "problem",
+      tag: "memory",
+      status: "revisit",
+      mostAsked: true,
+      sort: "alpha",
+    })
+  })
+
+  it("drops invalid filter values cleanly via catch", () => {
+    const parsed = articleFilterSearchSchema.parse({
+      difficulty: "impossible",
+      kind: "unknown-kind",
+      status: "bogus",
+      mostAsked: "0",
+      sort: "random",
+    })
+    expect(parsed).toEqual({
+      difficulty: undefined,
+      kind: undefined,
+      tag: undefined,
+      status: undefined,
+      mostAsked: undefined,
+      sort: undefined,
+    })
+  })
+})
+
+describe("handbook article selectors", () => {
+  it("orders chapters and articles deterministically and resolves prev/next", () => {
+    const basicsArticles = getArticlesForChapter(mockBundle, "basics")
+    expect(basicsArticles.map((a) => a.id)).toEqual([
+      "demo.basics.mutability",
+      "demo.basics.equals",
     ])
-    expect(getCardsForChapter(bundle, "nonexistent")).toEqual([])
 
-    expect(getOrderedCards(bundle).map((c) => c.id)).toEqual([
-      "test.alpha.basics",
-      "test.alpha.second",
-      "test.beta.first",
-      "test.beta.zebra",
+    const ordered = getOrderedArticles(mockBundle)
+    expect(ordered.map((a) => a.id)).toEqual([
+      "demo.basics.mutability",
+      "demo.basics.equals",
+      "demo.problems.two-sum",
     ])
 
-    const bundleWithOrphan: HandbookBundle = {
-      ...bundle,
-      cards: [
-        ...bundle.cards,
-        makeCard({
-          id: "test.orphan.item",
-          chapter: "orphan",
-          order: 1,
-          title: "Orphan card",
-        }),
-      ],
-    }
-    const orderedOrphan = getOrderedCards(bundleWithOrphan)
-    expect(orderedOrphan.at(-1)?.id).toBe("test.orphan.item")
-  })
-
-  it("computes progress counts for empty, partial, and complete card sets", () => {
-    expect(getProgressCounts([], {})).toEqual({
-      total: 0,
-      known: 0,
-      revisit: 0,
-      untouched: 0,
-      percent: 0,
-    })
-
-    const statusMap: Record<string, CardStatus> = {
-      "test.alpha.basics": "known",
-      "test.alpha.second": "revisit",
-      "test.other.card": "known",
-    }
-    expect(getProgressCounts(bundle.cards, statusMap)).toEqual({
-      total: 4,
-      known: 1,
-      revisit: 1,
-      untouched: 2,
-      percent: 25,
-    })
-
-    const allKnown: Record<string, CardStatus> = {
-      "test.alpha.basics": "known",
-      "test.alpha.second": "known",
-      "test.beta.first": "known",
-      "test.beta.zebra": "known",
-    }
-    expect(getProgressCounts(bundle.cards, allKnown)).toEqual({
-      total: 4,
-      known: 4,
-      revisit: 0,
-      untouched: 0,
-      percent: 100,
-    })
-  })
-
-  it("resolves adjacent cards and handles missing card IDs", () => {
-    const first = getAdjacentCards(bundle, "test.alpha.basics")
-    expect(first.prev).toBeNull()
-    expect(first.next?.id).toBe("test.alpha.second")
-    expect(first.index).toBe(0)
-    expect(first.total).toBe(4)
-
-    const last = getAdjacentCards(bundle, "test.beta.zebra")
-    expect(last.prev?.id).toBe("test.beta.first")
-    expect(last.next).toBeNull()
-    expect(last.index).toBe(3)
-
-    const missing = getAdjacentCards(bundle, "test.alpha.unknown")
-    expect(missing).toEqual({ prev: null, next: null, index: -1, total: 4 })
-  })
-
-  it("finds next unseen card with wrap-around and returns null when all cards are known", () => {
-    const partial: Record<string, CardStatus> = {
-      "test.beta.zebra": "known",
-      "test.alpha.basics": "known",
-    }
-    expect(getNextUnseenCard(bundle, "test.beta.first", partial)?.id).toBe(
-      "test.alpha.second"
+    expect(getAdjacentArticles(mockBundle, "demo.basics.equals")).toMatchObject(
+      {
+        prev: { id: "demo.basics.mutability" },
+        next: { id: "demo.problems.two-sum" },
+      }
     )
+  })
 
-    const allKnown: Record<string, CardStatus> = {
-      "test.alpha.basics": "known",
-      "test.alpha.second": "known",
-      "test.beta.first": "known",
-      "test.beta.zebra": "known",
+  it("computes progress counts, related article titles, and combined filters", () => {
+    const statusMap = {
+      "demo.basics.mutability": "completed" as const,
+      "demo.basics.equals": "revisit" as const,
     }
-    expect(getNextUnseenCard(bundle, "test.alpha.basics", allKnown)).toBeNull()
 
-    const singleCardBundle: HandbookBundle = {
-      ...bundle,
-      cards: [bundle.cards[0]],
+    expect(getProgressCounts(mockBundle.articles, statusMap)).toEqual({
+      total: 3,
+      completed: 1,
+      revisit: 1,
+      untouched: 1,
+      percent: 33,
+    })
+
+    expect(
+      getRelatedArticlesInfo(mockBundle.articles[2], mockBundle.articles)
+    ).toEqual([
+      { id: "demo.basics.equals", title: "is vs ==", kind: "article" },
+    ])
+
+    const filtered = filterArticles(
+      getOrderedArticles(mockBundle),
+      { tag: "memory", mostAsked: true, status: "revisit" },
+      statusMap
+    )
+    expect(filtered.map((a) => a.id)).toEqual(["demo.basics.equals"])
+
+    const problemOnly = filterArticles(
+      getOrderedArticles(mockBundle),
+      { kind: "problem" },
+      statusMap
+    )
+    expect(problemOnly.map((a) => a.id)).toEqual(["demo.problems.two-sum"])
+  })
+
+  it("finds next unseen article skipping completed articles and extracts sorted chapter tags", () => {
+    expect(getChapterTags(mockBundle.articles)).toEqual([
+      "arrays",
+      "data-types",
+      "hash-map",
+      "memory",
+      "operators",
+    ])
+
+    const statusSkipMiddle = {
+      "demo.basics.equals": "completed" as const,
     }
     expect(
-      getNextUnseenCard(singleCardBundle, "test.beta.zebra", {})
+      getNextUnseenArticle(
+        mockBundle,
+        "demo.basics.mutability",
+        statusSkipMiddle
+      )?.id
+    ).toBe("demo.problems.two-sum")
+
+    const statusAllOthersCompleted = {
+      "demo.basics.equals": "completed" as const,
+      "demo.problems.two-sum": "completed" as const,
+    }
+    expect(
+      getNextUnseenArticle(
+        mockBundle,
+        "demo.basics.mutability",
+        statusAllOthersCompleted
+      )
     ).toBeNull()
   })
+})
 
-  it("resolves related card titles and humanizes missing targets", () => {
-    const zebra = bundle.cards[0]
-    expect(getRelatedCardsInfo(zebra, bundle.cards)).toEqual([
-      { id: "test.alpha.basics", title: "Basics memory model" },
-      { id: "test.missing.custom-slug-name", title: "custom slug name" },
-    ])
+describe("inline code title formatting", () => {
+  it("strips markdown backticks cleanly for plain text labels", () => {
+    expect(stripInlineCode("`is` vs `==` on lists")).toBe("is vs == on lists")
+    expect(stripInlineCode("No code here")).toBe("No code here")
   })
 
-  it("extracts sorted unique chapter tags", () => {
-    expect(getChapterTags(bundle.cards)).toEqual([
-      "async",
-      "concurrency",
-      "functions",
-      "iteration",
-      "memory",
-      "syntax",
+  it("splits markdown inline code spans without losing surrounding text", () => {
+    expect(splitInlineCode("`*args` and `**kwargs`")).toEqual([
+      { text: "*args", isCode: true },
+      { text: " and ", isCode: false },
+      { text: "**kwargs", isCode: true },
     ])
   })
+})
 
-  it("filters by difficulty, multi-tag, mostAsked, status, and sort mode", () => {
-    const ordered = getOrderedCards(bundle)
-    const statusMap: Record<string, CardStatus> = {
-      "test.alpha.basics": "known",
-      "test.beta.first": "revisit",
-    }
+describe("keyboard shortcut labels", () => {
+  it("renders readable labels for Space, ArrowLeft, ArrowRight, Shift+/, and Mod+K", () => {
+    expect(formatHotkeyLabel("Space", () => " ")).toBe("Space")
+    expect(formatHotkeyLabel("ArrowLeft", () => "Left")).toBe("←")
+    expect(formatHotkeyLabel("ArrowRight", () => "Right")).toBe("→")
+    expect(formatHotkeyLabel("Shift+/", () => "Shift+/")).toBe("?")
+    expect(formatHotkeyLabel("Mod+K", () => "Ctrl+K")).toBe("Ctrl+K")
+  })
 
-    expect(
-      filterCards(ordered, { status: "untouched" }, statusMap).map((c) => c.id)
-    ).toEqual(["test.alpha.second", "test.beta.zebra"])
-
-    expect(
-      filterCards(ordered, { status: "known" }, statusMap).map((c) => c.id)
-    ).toEqual(["test.alpha.basics"])
-
-    expect(
-      filterCards(ordered, { status: "all", mostAsked: true }, statusMap).map(
-        (c) => c.id
-      )
-    ).toEqual(["test.alpha.basics", "test.beta.zebra"])
-
-    expect(
-      filterCards(ordered, { tag: " async , iteration " }, statusMap).map(
-        (c) => c.id
-      )
-    ).toEqual(["test.beta.first", "test.beta.zebra"])
-
-    expect(
-      filterCards(ordered, { sort: "difficulty" }, statusMap).map(
-        (c) => c.difficulty
-      )
-    ).toEqual(["easy", "medium", "medium", "hard"])
-
-    expect(
-      filterCards(ordered, { sort: "alpha" }, statusMap).map((c) => c.id)
-    ).toEqual([
-      "test.alpha.second",
-      "test.alpha.basics",
-      "test.beta.first",
-      "test.beta.zebra",
-    ])
+  it("builds grouped shortcuts including Global & navigation and Article reader actions", () => {
+    const groups = getShortcutGroups()
+    expect(groups.map((g) => g.id)).toEqual(["global", "article"])
+    expect(groups[0]?.items.map((i) => i.id)).toContain("shortcuts.open")
+    expect(groups[1]?.items.map((i) => i.id)).toEqual(
+      expect.arrayContaining([
+        "article.complete",
+        "article.revisit",
+        "article.prev",
+        "article.next",
+        "article.back",
+      ])
+    )
   })
 })
