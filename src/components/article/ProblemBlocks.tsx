@@ -46,7 +46,7 @@ function IoCopyPane({
 
   return (
     <div className={cn("flex min-w-0 flex-col", className)}>
-      <div className="flex items-center justify-between border-b border-border/80 bg-surface-2/50 px-3.5 py-1.5">
+      <div className="flex items-center justify-between px-3.5 pt-2.5 pb-1">
         <span className="font-mono text-[11px] font-medium text-muted-foreground">
           {label}
         </span>
@@ -60,8 +60,8 @@ function IoCopyPane({
         >
           {copied ? (
             <>
-              <Check className="size-3 text-[var(--easy)]" aria-hidden="true" />
-              <span className="text-[var(--easy)]">Copied</span>
+              <Check className="size-3 text-foreground" aria-hidden="true" />
+              <span className="text-foreground">Copied</span>
             </>
           ) : (
             <>
@@ -71,7 +71,7 @@ function IoCopyPane({
           )}
         </Button>
       </div>
-      <pre className="flex-1 overflow-x-auto bg-surface/60 px-3.5 py-2.5 font-mono text-[13px] leading-relaxed text-foreground">
+      <pre className="flex-1 overflow-x-auto px-3.5 pt-1 pb-3 font-mono text-[13px] leading-relaxed text-foreground">
         <code>{value || "(empty)"}</code>
       </pre>
     </div>
@@ -85,7 +85,7 @@ export function TestCaseBlockView({ block }: { block: TestCaseBlock }) {
         {block.title}
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-border">
+      <div className="overflow-hidden rounded-md border border-border">
         <div className="grid divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
           <IoCopyPane label="Input" value={block.input} />
           <IoCopyPane label="Output" value={block.output} />
@@ -106,10 +106,7 @@ export function TestCaseBlockView({ block }: { block: TestCaseBlock }) {
 
 export function ConstraintsBlockView({ block }: { block: ConstraintsBlock }) {
   return (
-    <div
-      data-slot="constraints-block"
-      className="border-l-2 border-border pl-4"
-    >
+    <div data-slot="constraints-block">
       <RichContent
         html={block.rawHtml}
         className="text-sm [&_ul]:my-0 [&_ul]:space-y-1.5"
@@ -136,7 +133,7 @@ export function HintsBlockView({ block }: { block: HintsBlock }) {
           className="gap-1.5"
         >
           <Lightbulb
-            className="size-3.5 text-[var(--medium)]"
+            className="size-3.5 text-muted-foreground"
             aria-hidden="true"
           />
           <span>
@@ -168,9 +165,9 @@ export function HintsBlockView({ block }: { block: HintsBlock }) {
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}
-                className="border-l-2 border-[var(--medium)]/70 pl-3.5 text-sm"
+                className="text-sm"
               >
-                <span className="mr-2 font-mono text-xs font-semibold text-[var(--medium)]">
+                <span className="mr-2 font-mono text-xs font-medium text-muted-foreground">
                   Hint {idx + 1}:
                 </span>
                 <RichContent
@@ -246,7 +243,7 @@ export function SolutionBlockView({
 
               {block.walkthroughHtml && (
                 <div className="space-y-2 border-l-2 border-border pl-4">
-                  <div className="text-xs font-semibold tracking-wider text-brand uppercase">
+                  <div className="text-xs font-medium text-muted-foreground">
                     Walkthrough
                   </div>
                   <RichContent html={block.walkthroughHtml} />

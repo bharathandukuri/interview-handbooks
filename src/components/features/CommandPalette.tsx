@@ -357,7 +357,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             </>
           )}
         </CommandList>
-        <div className="flex items-center justify-between border-t border-border bg-surface-2/60 px-4 py-2 text-xs text-muted-foreground">
+        <div className="flex items-center justify-between border-t border-border px-4 py-2 text-xs text-muted-foreground">
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1">
               <Kbd>↑</Kbd>

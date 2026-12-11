@@ -15,13 +15,9 @@
 
   /* Brand & semantic tokens */
   --color-brand: var(--accent);
-  --color-brand-2: var(--accent-2);
-  --color-brand-soft: var(--accent-soft);
-  --color-brand-ring: var(--accent-ring);
-  --color-brand-foreground: var(--accent-fg);
-  --color-easy: var(--easy);
-  --color-medium: var(--medium);
-  --color-hard: var(--hard);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-text-muted: var(--text-muted);
@@ -42,10 +38,10 @@
   --color-muted-foreground: var(--text-muted);
   --color-accent: var(--ui-accent);
   --color-accent-foreground: var(--text);
-  --color-destructive: var(--hard);
+  --color-destructive: var(--danger);
   --color-border: var(--border);
   --color-input: var(--border);
-  --color-ring: var(--accent-ring);
+  --color-ring: var(--accent);
 
   --color-sidebar: var(--surface);
   --color-sidebar-foreground: var(--text);
@@ -54,12 +50,11 @@
   --color-sidebar-accent: var(--surface-2);
   --color-sidebar-accent-foreground: var(--text);
   --color-sidebar-border: var(--border);
-  --color-sidebar-ring: var(--accent-ring);
+  --color-sidebar-ring: var(--accent);
 
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
-  --radius-xl: var(--radius-xl);
 }
 
 @layer base {

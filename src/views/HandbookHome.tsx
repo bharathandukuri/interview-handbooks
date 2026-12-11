@@ -39,13 +39,7 @@ export function HandbookHome({ bundle }: HandbookHomeProps) {
       <section className="space-y-5 border-b border-border/70 pb-7">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 font-mono text-xs text-text-faint">
-            <HandbookIcon
-              icon={handbook.icon}
-              iconSvg={handbook.iconSvg}
-              accent={handbook.accent}
-              className="size-5 rounded-md border-0 bg-transparent shadow-none"
-              iconClassName="size-4"
-            />
+            <HandbookIcon icon={handbook.icon} iconSvg={handbook.iconSvg} />
             <span>
               {handbook.chapterCount} chapters · {handbook.articleCount}{" "}
               articles
@@ -54,7 +48,7 @@ export function HandbookHome({ bundle }: HandbookHomeProps) {
                 : ""}
             </span>
           </div>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="font-heading text-[length:var(--text-page-title)] font-semibold tracking-tight text-foreground">
             {handbook.name} Learning Track
           </h1>
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
@@ -130,7 +124,7 @@ export function HandbookHome({ bundle }: HandbookHomeProps) {
                 key={chapter.slug}
                 to="/$hb/c/$chapter"
                 params={{ hb: handbook.id, chapter: chapter.slug }}
-                className="group flex flex-col justify-between gap-4 rounded-xl border border-border bg-surface p-5 transition-colors hover:border-[var(--accent-ring)]"
+                className="group flex flex-col justify-between gap-4 rounded-md border border-border p-5 transition-colors hover:border-foreground/35"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
@@ -138,19 +132,19 @@ export function HandbookHome({ bundle }: HandbookHomeProps) {
                       <ChapterIcon
                         icon={chapter.icon}
                         emoji={chapter.emoji}
-                        className="size-4 text-brand"
+                        className="size-4 text-muted-foreground"
                       />
                       <span className="font-mono">
                         {String(idx + 1).padStart(2, "0")}
                       </span>
                     </div>
                     <ArrowRight
-                      className="size-4 text-text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-brand"
+                      className="size-4 text-text-faint transition-colors group-hover:text-foreground"
                       aria-hidden="true"
                     />
                   </div>
 
-                  <h3 className="font-heading text-base font-semibold tracking-tight text-foreground group-hover:text-brand">
+                  <h3 className="font-heading text-base font-semibold tracking-tight text-foreground">
                     {chapter.title}
                   </h3>
                   <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
@@ -184,7 +178,7 @@ export function HandbookHome({ bundle }: HandbookHomeProps) {
 
           <div
             data-slot="most-asked-strip"
-            className="divide-y divide-border/80 rounded-xl border border-border bg-surface"
+            className="divide-y divide-border/80 rounded-md border border-border"
           >
             {mostAskedArticles.map((article) => {
               const ch = handbook.chapters.find(
@@ -195,10 +189,10 @@ export function HandbookHome({ bundle }: HandbookHomeProps) {
                   key={article.id}
                   to="/$hb/a/$articleId"
                   params={{ hb: handbook.id, articleId: article.id }}
-                  className="group flex items-center justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-surface-2/50"
+                  className="group flex items-center justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-muted/40"
                 >
                   <div className="min-w-0 space-y-0.5">
-                    <div className="truncate font-heading text-sm font-semibold text-foreground group-hover:text-brand">
+                    <div className="truncate font-heading text-sm font-semibold text-foreground">
                       <InlineCodeTitle text={article.title} />
                     </div>
                     <div className="font-mono text-xs text-text-faint">
@@ -207,7 +201,7 @@ export function HandbookHome({ bundle }: HandbookHomeProps) {
                     </div>
                   </div>
                   <ArrowRight
-                    className="size-4 shrink-0 text-text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-brand"
+                    className="size-4 shrink-0 text-text-faint transition-colors group-hover:text-foreground"
                     aria-hidden="true"
                   />
                 </Link>

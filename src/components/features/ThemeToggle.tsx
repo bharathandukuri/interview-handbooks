@@ -1,5 +1,4 @@
 import { Check, Monitor, Moon, Sun } from "lucide-react"
-import { useFormatForDisplay } from "@tanstack/react-hotkeys"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -8,8 +7,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Kbd } from "@/components/ui/kbd"
-import { appHotkeys } from "@/lib/keyboard"
 import {
   resolveTheme,
   useSettingsStore,
@@ -30,31 +27,26 @@ export function ThemeToggle() {
   const theme = useSettingsStore((s) => s.theme)
   const setTheme = useSettingsStore((s) => s.setTheme)
   const toggleTheme = useSettingsStore((s) => s.toggleTheme)
-  const formatForDisplay = useFormatForDisplay()
   const resolved = resolveTheme(theme)
-  const shortcutLabel = formatForDisplay(
-    appHotkeys["theme.toggle"].hotkey ?? "D"
-  )
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
           type="button"
-          variant="outline"
-          size="sm"
+          variant="ghost"
+          size="icon-sm"
           aria-label={`Color theme (${theme})`}
-          className="h-8 gap-1.5 bg-surface-2 px-2.5 text-xs text-muted-foreground hover:text-foreground sm:h-9"
+          className="text-muted-foreground hover:text-foreground"
         >
           {resolved === "dark" ? (
-            <Moon className="size-3.5 text-foreground" aria-hidden="true" />
+            <Moon className="size-4" aria-hidden="true" />
           ) : (
-            <Sun className="size-3.5 text-foreground" aria-hidden="true" />
+            <Sun className="size-4" aria-hidden="true" />
           )}
-          <span className="hidden capitalize sm:inline">{theme}</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-44">
+      <DropdownMenuContent align="end" className="w-40">
         {THEME_OPTIONS.map((option) => {
           const Icon = option.icon
           const selected = theme === option.value
@@ -66,7 +58,10 @@ export function ThemeToggle() {
               <Icon className="size-4" aria-hidden="true" />
               <span className="flex-1">{option.label}</span>
               {selected && (
-                <Check className="size-3.5 text-brand" aria-hidden="true" />
+                <Check
+                  className="size-3.5 text-foreground"
+                  aria-hidden="true"
+                />
               )}
             </DropdownMenuItem>
           )
@@ -74,7 +69,6 @@ export function ThemeToggle() {
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={toggleTheme}>
           <span className="flex-1 text-muted-foreground">Quick toggle</span>
-          <Kbd>{shortcutLabel}</Kbd>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -57,7 +57,7 @@ export function TopBar({
   return (
     <header
       data-slot="topbar"
-      className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-background/85 px-3 backdrop-blur-md sm:gap-3 sm:px-6"
+      className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3 sm:gap-3 sm:px-6"
     >
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <SidebarTrigger aria-label="Toggle navigation sidebar" />
@@ -129,7 +129,7 @@ export function TopBar({
                       <ChapterIcon
                         icon={activeChapter.icon}
                         emoji={activeChapter.emoji}
-                        className="size-3.5 text-brand"
+                        className="size-3.5 text-muted-foreground"
                       />
                       <span className="truncate">{activeChapter.title}</span>
                     </BreadcrumbPage>
@@ -152,19 +152,17 @@ export function TopBar({
         </Breadcrumb>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           size="sm"
           onClick={openPalette}
           aria-label={`Open search (${shortcutLabel})`}
-          className="h-8 w-8 justify-center bg-surface-2 px-0 text-muted-foreground hover:border-[var(--accent-ring)] hover:text-foreground sm:h-9 sm:w-48 sm:justify-between sm:px-3 lg:w-60"
+          className="h-8 w-8 justify-center px-0 text-muted-foreground hover:text-foreground sm:w-auto sm:justify-start sm:gap-2.5 sm:px-2.5"
         >
-          <span className="inline-flex items-center gap-2">
-            <Search className="size-3.5" aria-hidden="true" />
-            <span className="hidden text-xs sm:inline">Search...</span>
-          </span>
+          <Search className="size-3.5" aria-hidden="true" />
+          <span className="hidden text-xs sm:inline">Search...</span>
           <Kbd className="hidden sm:inline-flex">{shortcutLabel}</Kbd>
         </Button>
 
@@ -172,11 +170,11 @@ export function TopBar({
           <TooltipTrigger asChild>
             <Button
               type="button"
-              variant="outline"
-              size="sm"
+              variant="ghost"
+              size="icon-sm"
               onClick={openShortcuts}
               aria-label={`Keyboard shortcuts (${shortcutsDialogLabel})`}
-              className="h-8 w-8 justify-center bg-surface-2 px-0 text-muted-foreground hover:border-[var(--accent-ring)] hover:text-foreground sm:h-9 sm:w-9"
+              className="text-muted-foreground hover:text-foreground"
             >
               <Keyboard className="size-4" aria-hidden="true" />
             </Button>

@@ -33,8 +33,9 @@ describe("GFG/W3Schools 3-column learning shell & sticky TOC contracts", () => {
       "src/components/article/ProblemBlocks.tsx"
     )
 
-    expect(problemHeader).toContain("time limit per test:")
-    expect(problemHeader).toContain("memory limit per test:")
+    expect(problemHeader).toContain("formatTimeLimit")
+    expect(problemHeader).toContain("formatMemoryLimit")
+    expect(problemHeader).toContain("formatIoSource")
     expect(problemBlocks).toContain('data-slot="testcase-block"')
     expect(problemBlocks).toContain('data-slot="constraints-block"')
     expect(problemBlocks).toContain('data-slot="hints-block"')

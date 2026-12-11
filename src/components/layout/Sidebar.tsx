@@ -3,10 +3,12 @@ import {
   ArrowLeftRight,
   BarChart3,
   Bookmark,
+  Check,
   ChevronRight,
   Home,
   Zap,
 } from "lucide-react"
+import { ProgressBar } from "@/components/features/ProgressBar"
 import { ChapterIcon } from "@/components/ui/chapter-icon"
 import {
   Collapsible,
@@ -63,6 +65,7 @@ export function HandbookSidebar({
   const statusMap = useProgressStore((s) => s.status)
   const allHandbooks = getHandbooksMeta()
   const { handbook } = bundle
+  const overall = getProgressCounts(bundle.articles, statusMap)
 
   const hbBasePath = `/${handbook.id}`
   const isHomeActive =
@@ -107,7 +110,7 @@ export function HandbookSidebar({
           <SidebarMenuItem>
             <SidebarMenuButton
               asChild
-              size="lg"
+              size="default"
               tooltip={handbook.name}
               className="hover:bg-sidebar-accent/80"
             >
@@ -116,11 +119,7 @@ export function HandbookSidebar({
                 params={{ hb: handbook.id }}
                 onClick={closeMobileIfNeeded}
               >
-                <HandbookIcon
-                  icon={handbook.icon}
-                  iconSvg={handbook.iconSvg}
-                  accent={handbook.accent}
-                />
+                <HandbookIcon icon={handbook.icon} iconSvg={handbook.iconSvg} />
                 <span className="min-w-0 flex-1 truncate font-heading text-sm font-semibold text-foreground">
                   {handbook.name}
                 </span>
@@ -128,6 +127,15 @@ export function HandbookSidebar({
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
+        {!isIconCollapsed && (
+          <div className="px-2 pt-2">
+            <ProgressBar
+              value={overall.percent}
+              size="sm"
+              label={`${handbook.name} overall progress`}
+            />
+          </div>
+        )}
       </SidebarHeader>
 
       <SidebarContent className="overflow-x-hidden overflow-y-auto">
@@ -152,7 +160,7 @@ export function HandbookSidebar({
                         <Icon
                           className={cn(
                             item.isActive
-                              ? "text-brand"
+                              ? "text-foreground"
                               : "text-muted-foreground"
                           )}
                           aria-hidden="true"
@@ -175,9 +183,9 @@ export function HandbookSidebar({
             <SidebarMenu className="gap-1">
               {handbook.chapters.map((ch) => {
                 const articles = getArticlesForChapter(bundle, ch.slug)
-                const counts = getProgressCounts(articles, statusMap)
                 const chapterKey = `${handbook.id}.${ch.slug}`
                 const isCurrentChapter = activeChapterSlug === ch.slug
+                const isActiveChapterPage = isCurrentChapter && !activeArticleId
                 const defaultExpanded =
                   handbook.chapters.length <= 3 ||
                   isCurrentChapter ||
@@ -190,8 +198,8 @@ export function HandbookSidebar({
                     <SidebarMenuItem key={ch.slug}>
                       <SidebarMenuButton
                         asChild
-                        isActive={isCurrentChapter}
-                        tooltip={`${ch.title} (${counts.completed}/${counts.total})`}
+                        isActive={isActiveChapterPage}
+                        tooltip={ch.title}
                       >
                         <Link
                           to="/$hb/c/$chapter"
@@ -202,8 +210,8 @@ export function HandbookSidebar({
                             icon={ch.icon}
                             emoji={ch.emoji}
                             className={
-                              isCurrentChapter
-                                ? "text-brand"
+                              isActiveChapterPage
+                                ? "text-foreground"
                                 : "text-muted-foreground"
                             }
                           />
@@ -227,7 +235,7 @@ export function HandbookSidebar({
                       <div className="flex min-w-0 items-center gap-1">
                         <SidebarMenuButton
                           asChild
-                          isActive={isCurrentChapter && !activeArticleId}
+                          isActive={isActiveChapterPage}
                           className="min-w-0 flex-1"
                         >
                           <Link
@@ -240,8 +248,8 @@ export function HandbookSidebar({
                               icon={ch.icon}
                               emoji={ch.emoji}
                               className={
-                                isCurrentChapter && !activeArticleId
-                                  ? "text-brand"
+                                isActiveChapterPage
+                                  ? "text-foreground"
                                   : "text-muted-foreground"
                               }
                             />
@@ -255,11 +263,8 @@ export function HandbookSidebar({
                           <button
                             type="button"
                             aria-label={`${isCollapsed ? "Expand" : "Collapse"} ${ch.title}`}
-                            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 font-mono text-[11px] text-text-faint tabular-nums transition-colors hover:bg-sidebar-accent hover:text-foreground"
+                            className="inline-flex size-7 shrink-0 items-center justify-center rounded-sm text-text-faint transition-colors hover:bg-sidebar-accent hover:text-foreground"
                           >
-                            <span>
-                              {counts.completed}/{counts.total}
-                            </span>
                             <ChevronRight
                               className="size-3.5 transition-transform duration-(--duration-fast) group-data-[state=open]/collapsible:rotate-90"
                               aria-hidden="true"
@@ -294,27 +299,20 @@ export function HandbookSidebar({
                                     }}
                                     onClick={closeMobileIfNeeded}
                                     className={cn(
-                                      "flex w-full min-w-0 items-center gap-2",
+                                      "flex w-full min-w-0 items-center justify-between gap-2",
                                       isCurrentArticle &&
-                                        "font-medium text-brand"
+                                        "font-medium text-foreground"
                                     )}
                                   >
-                                    <span
-                                      className={cn(
-                                        "size-1.5 shrink-0 rounded-full",
-                                        articleStatus === "completed"
-                                          ? "bg-[var(--easy)]"
-                                          : articleStatus === "revisit"
-                                            ? "bg-[var(--medium)]"
-                                            : isCurrentArticle
-                                              ? "bg-brand"
-                                              : "bg-border"
-                                      )}
-                                      aria-hidden="true"
-                                    />
                                     <span className="min-w-0 flex-1 truncate">
                                       {stripInlineCode(article.title)}
                                     </span>
+                                    {articleStatus === "completed" && (
+                                      <Check
+                                        className="size-3 shrink-0 text-muted-foreground"
+                                        aria-hidden="true"
+                                      />
+                                    )}
                                   </Link>
                                 </SidebarMenuSubButton>
                               </SidebarMenuSubItem>

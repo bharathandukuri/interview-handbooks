@@ -48,13 +48,12 @@ test.describe("Interview Handbooks learning platform smoke flow", () => {
       .click()
 
     // Interactive QA block inside article section reveals answer
-    await page
-      .getByRole("button", { name: /Reveal answer/i })
+    const qaToggle = page
+      .locator('[data-slot="qa-block"] button[aria-expanded]')
       .first()
-      .click()
-    await expect(
-      page.getByRole("button", { name: /Hide answer/i }).first()
-    ).toBeVisible()
+    await expect(qaToggle).toHaveAttribute("aria-expanded", "false")
+    await qaToggle.click()
+    await expect(qaToggle).toHaveAttribute("aria-expanded", "true")
 
     // Mark as Completed and Bookmark
     const statusGroup = page.locator('[data-slot="status-toggle"]')
@@ -103,9 +102,9 @@ test.describe("Interview Handbooks learning platform smoke flow", () => {
         name: /A\. Two Sum & Target Pair/i,
       })
     ).toBeVisible()
-    await expect(page.getByText("1.0 second")).toBeVisible()
-    await expect(page.getByText("256 megabytes")).toBeVisible()
-    await expect(page.getByText("standard input")).toBeVisible()
+    await expect(page.getByText(/1\.0s/)).toBeVisible()
+    await expect(page.getByText(/256 MB/)).toBeVisible()
+    await expect(page.getByText(/stdin \/ stdout/)).toBeVisible()
     await expect(page.getByText("Example 1")).toBeVisible()
 
     await page.getByRole("button", { name: /Show hint/i }).click()

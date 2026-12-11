@@ -1,4 +1,4 @@
-import { ArrowUpDown, ChevronDown, Flame, RotateCcw, Tag } from "lucide-react"
+import { Flame, RotateCcw, SlidersHorizontal } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -23,30 +23,11 @@ interface FilterBarProps {
   onChange: (next: ArticleFilterSearch) => void
 }
 
-const DIFFICULTIES: Array<{ value: Difficulty; label: string; dot: string }> = [
-  { value: "easy", label: "Easy", dot: "bg-[var(--easy)]" },
-  { value: "medium", label: "Medium", dot: "bg-[var(--medium)]" },
-  { value: "hard", label: "Hard", dot: "bg-[var(--hard)]" },
+const DIFFICULTIES: Array<{ value: Difficulty; label: string }> = [
+  { value: "easy", label: "Easy" },
+  { value: "medium", label: "Medium" },
+  { value: "hard", label: "Hard" },
 ]
-
-const STATUS_LABELS: Record<string, string> = {
-  all: "Status",
-  untouched: "Untouched",
-  revisit: "Revisit",
-  completed: "Completed",
-}
-
-const KIND_LABELS: Record<string, string> = {
-  all: "Type",
-  article: "Articles",
-  problem: "Problems",
-}
-
-const SORT_LABELS: Record<string, string> = {
-  order: "Order",
-  difficulty: "Difficulty",
-  alpha: "A–Z",
-}
 
 export function cleanSearchParams(
   next: ArticleFilterSearch
@@ -78,14 +59,16 @@ export function FilterBar({
   const activeStatus = filters.status ?? "all"
   const activeKind = filters.kind ?? "all"
   const activeSort = filters.sort ?? "order"
-  const hasActiveFilters = Boolean(
-    filters.difficulty ||
-    (filters.kind && filters.kind !== "all") ||
-    selectedTags.length > 0 ||
-    (filters.status && filters.status !== "all") ||
-    filters.mostAsked ||
-    (filters.sort && filters.sort !== "order")
-  )
+
+  const secondaryFilterCount =
+    (filters.mostAsked ? 1 : 0) +
+    (activeStatus !== "all" ? 1 : 0) +
+    (activeKind !== "all" ? 1 : 0) +
+    selectedTags.length +
+    (activeSort !== "order" ? 1 : 0)
+
+  const hasActiveFilters =
+    Boolean(filters.difficulty) || secondaryFilterCount > 0
 
   const handleToggleTag = (tag: string, checked: boolean) => {
     const nextSet = new Set(selectedTags)
@@ -108,7 +91,7 @@ export function FilterBar({
       data-slot="filter-bar"
       className="flex flex-wrap items-center justify-between gap-2.5"
     >
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
         <ToggleGroup
           type="single"
           variant="outline"
@@ -129,13 +112,9 @@ export function FilterBar({
             <ToggleGroupItem
               key={item.value}
               value={item.value}
-              className="gap-1.5 px-2.5 text-xs data-[state=on]:bg-surface-2 data-[state=on]:text-foreground"
+              className="px-2.5 text-xs data-[state=on]:bg-muted data-[state=on]:text-foreground"
             >
-              <span
-                className={cn("size-1.5 rounded-full", item.dot)}
-                aria-hidden="true"
-              />
-              <span>{item.label}</span>
+              {item.label}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
@@ -144,123 +123,46 @@ export function FilterBar({
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
-              variant={activeKind !== "all" ? "secondary" : "outline"}
+              variant={secondaryFilterCount > 0 ? "secondary" : "outline"}
               size="sm"
-              className="h-8 gap-1 px-2.5 text-xs"
+              className={cn(
+                "h-7 gap-1.5 px-2.5 text-xs",
+                secondaryFilterCount > 0 &&
+                  "border-transparent bg-muted text-foreground"
+              )}
             >
-              <span>{KIND_LABELS[activeKind]}</span>
-              <ChevronDown
-                className="size-3 text-muted-foreground"
+              <SlidersHorizontal
+                className="size-3.5 text-muted-foreground"
                 aria-hidden="true"
               />
+              <span>
+                {secondaryFilterCount > 0
+                  ? `Filters (${secondaryFilterCount})`
+                  : "Filters"}
+              </span>
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-40">
-            <DropdownMenuLabel>Content type</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuRadioGroup
-              value={activeKind}
-              onValueChange={(value) =>
+          <DropdownMenuContent align="start" className="w-56">
+            <DropdownMenuCheckboxItem
+              checked={Boolean(filters.mostAsked)}
+              onCheckedChange={(checked) =>
                 onChange(
                   cleanSearchParams({
                     ...filters,
-                    kind: value as ArticleFilterSearch["kind"],
+                    mostAsked: checked === true ? true : undefined,
                   })
                 )
               }
             >
-              <DropdownMenuRadioItem value="all">
-                All content
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="article">
-                Articles
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="problem">
-                Problems
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        {availableTags.length > 0 && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant={selectedTags.length > 0 ? "secondary" : "outline"}
-                size="sm"
-                className="h-8 gap-1 px-2.5 text-xs"
-              >
-                <Tag
-                  className="size-3 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <span>
-                  {selectedTags.length === 0
-                    ? "Topic"
-                    : selectedTags.length === 1
-                      ? selectedTags[0]
-                      : `Topics (${selectedTags.length})`}
-                </span>
-                <ChevronDown
-                  className="size-3 text-muted-foreground"
-                  aria-hidden="true"
-                />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-48">
-              <DropdownMenuLabel>Filter by topic</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {availableTags.map((tag) => (
-                <DropdownMenuCheckboxItem
-                  key={tag}
-                  checked={selectedTags.includes(tag)}
-                  onCheckedChange={(checked) =>
-                    handleToggleTag(tag, checked === true)
-                  }
-                >
-                  <span className="text-xs">{tag}</span>
-                </DropdownMenuCheckboxItem>
-              ))}
-              {selectedTags.length > 0 && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuCheckboxItem
-                    checked={false}
-                    onCheckedChange={() =>
-                      onChange(
-                        cleanSearchParams({ ...filters, tag: undefined })
-                      )
-                    }
-                  >
-                    <span className="text-xs text-muted-foreground">
-                      Clear topics
-                    </span>
-                  </DropdownMenuCheckboxItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant={activeStatus !== "all" ? "secondary" : "outline"}
-              size="sm"
-              className="h-8 gap-1 px-2.5 text-xs"
-            >
-              <span>{STATUS_LABELS[activeStatus]}</span>
-              <ChevronDown
-                className="size-3 text-muted-foreground"
+              <Flame
+                className="size-3.5 text-muted-foreground"
                 aria-hidden="true"
               />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-40">
-            <DropdownMenuLabel>Status</DropdownMenuLabel>
+              <span>Most asked</span>
+            </DropdownMenuCheckboxItem>
+
             <DropdownMenuSeparator />
+            <DropdownMenuLabel>Status</DropdownMenuLabel>
             <DropdownMenuRadioGroup
               value={activeStatus}
               onValueChange={(value) =>
@@ -272,9 +174,7 @@ export function FilterBar({
                 )
               }
             >
-              <DropdownMenuRadioItem value="all">
-                All statuses
-              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="all">All</DropdownMenuRadioItem>
               <DropdownMenuRadioItem value="untouched">
                 Untouched
               </DropdownMenuRadioItem>
@@ -285,58 +185,49 @@ export function FilterBar({
                 Completed
               </DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
 
-        <Button
-          type="button"
-          variant={filters.mostAsked ? "secondary" : "outline"}
-          size="sm"
-          aria-pressed={Boolean(filters.mostAsked)}
-          onClick={() =>
-            onChange(
-              cleanSearchParams({
-                ...filters,
-                mostAsked: filters.mostAsked ? undefined : true,
-              })
-            )
-          }
-          className={cn(
-            "h-8 gap-1 px-2.5 text-xs",
-            filters.mostAsked &&
-              "border-[color-mix(in_srgb,var(--accent-2)_45%,transparent)] bg-[color-mix(in_srgb,var(--accent-2)_14%,transparent)] text-foreground"
-          )}
-        >
-          <Flame
-            className={cn(
-              "size-3",
-              filters.mostAsked
-                ? "text-[var(--medium)]"
-                : "text-muted-foreground"
-            )}
-            aria-hidden="true"
-          />
-          <span>Most asked</span>
-        </Button>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant={activeSort !== "order" ? "secondary" : "outline"}
-              size="sm"
-              className="h-8 gap-1 px-2.5 text-xs"
-            >
-              <ArrowUpDown
-                className="size-3 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <span>{SORT_LABELS[activeSort]}</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-40">
-            <DropdownMenuLabel>Sort</DropdownMenuLabel>
             <DropdownMenuSeparator />
+            <DropdownMenuLabel>Type</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={activeKind}
+              onValueChange={(value) =>
+                onChange(
+                  cleanSearchParams({
+                    ...filters,
+                    kind: value as ArticleFilterSearch["kind"],
+                  })
+                )
+              }
+            >
+              <DropdownMenuRadioItem value="all">All</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="article">
+                Articles
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="problem">
+                Problems
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+
+            {availableTags.length > 0 && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>Topic</DropdownMenuLabel>
+                {availableTags.map((tag) => (
+                  <DropdownMenuCheckboxItem
+                    key={tag}
+                    checked={selectedTags.includes(tag)}
+                    onCheckedChange={(checked) =>
+                      handleToggleTag(tag, checked === true)
+                    }
+                  >
+                    <span className="text-xs">{tag}</span>
+                  </DropdownMenuCheckboxItem>
+                ))}
+              </>
+            )}
+
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>Sort</DropdownMenuLabel>
             <DropdownMenuRadioGroup
               value={activeSort}
               onValueChange={(value) =>
@@ -360,12 +251,6 @@ export function FilterBar({
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
-      </div>
-
-      <div className="flex items-center gap-2">
-        <span className="font-mono text-xs text-text-faint tabular-nums">
-          {visibleCount}/{totalCount}
-        </span>
 
         {hasActiveFilters && (
           <Button
@@ -380,6 +265,10 @@ export function FilterBar({
           </Button>
         )}
       </div>
+
+      <span className="font-mono text-xs text-muted-foreground tabular-nums">
+        {visibleCount}/{totalCount}
+      </span>
     </div>
   )
 }

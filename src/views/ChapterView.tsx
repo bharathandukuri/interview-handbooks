@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router"
-import { ArrowRight, Check, RotateCcw } from "lucide-react"
+import { ArrowRight, Check } from "lucide-react"
 import { FilterBar } from "@/components/features/FilterBar"
 import { Button } from "@/components/ui/button"
 import { ChapterIcon } from "@/components/ui/chapter-icon"
+import { DifficultyBadge } from "@/components/ui/difficulty-badge"
 import { InlineCodeTitle } from "@/components/ui/inline-code-title"
 import { Progress } from "@/components/ui/progress"
 import type { ArticleFilterSearch } from "@/lib/search-params"
@@ -12,7 +13,6 @@ import {
   getProgressCounts,
 } from "@/lib/selectors"
 import type { Article, ChapterMeta, HandbookMeta } from "@/lib/types"
-import { cn } from "@/lib/utils"
 import { useProgressStore } from "@/store/useProgressStore"
 
 interface ChapterViewProps {
@@ -21,12 +21,6 @@ interface ChapterViewProps {
   articles: Article[]
   filters: ArticleFilterSearch
   onFiltersChange: (next: ArticleFilterSearch) => void
-}
-
-const DIFFICULTY_DOT: Record<Article["difficulty"], string> = {
-  easy: "text-[var(--easy)]",
-  medium: "text-[var(--medium)]",
-  hard: "text-[var(--hard)]",
 }
 
 export function ChapterView({
@@ -50,13 +44,13 @@ export function ChapterView({
               <ChapterIcon
                 icon={chapter.icon}
                 emoji={chapter.emoji}
-                className="size-4 text-brand"
+                className="size-4 text-muted-foreground"
               />
               <span className="font-mono uppercase">
                 Chapter {String(chapter.order).padStart(2, "0")}
               </span>
             </div>
-            <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
+            <h1 className="font-heading text-[length:var(--text-page-title)] font-semibold tracking-tight">
               {chapter.title}
             </h1>
             <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
@@ -97,7 +91,7 @@ export function ChapterView({
       />
 
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border p-8 text-center">
+        <div className="rounded-md border border-dashed border-border p-8 text-center">
           <p className="text-sm font-medium text-foreground">
             No articles match the active filters.
           </p>
@@ -115,7 +109,7 @@ export function ChapterView({
           </Button>
         </div>
       ) : (
-        <div className="divide-y divide-border/80 rounded-xl border border-border bg-surface">
+        <div className="divide-y divide-border/80 rounded-md border border-border">
           {filtered.map((article, idx) => {
             const articleStatus = statusMap[article.id]
             const isProblem = article.kind === "problem"
@@ -125,30 +119,15 @@ export function ChapterView({
                 key={article.id}
                 to="/$hb/a/$articleId"
                 params={{ hb: handbook.id, articleId: article.id }}
-                className="group flex items-start justify-between gap-4 px-4 py-4 transition-colors hover:bg-surface-2/50 sm:items-center sm:px-5"
+                className="group flex items-start justify-between gap-4 px-4 py-4 transition-colors hover:bg-muted/40 sm:items-center sm:px-5"
               >
                 <div className="flex min-w-0 flex-1 items-start gap-3.5 sm:items-center">
-                  <span
-                    className={cn(
-                      "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-medium sm:mt-0",
-                      articleStatus === "completed"
-                        ? "bg-[var(--easy-soft)] text-[var(--easy)]"
-                        : articleStatus === "revisit"
-                          ? "bg-[var(--medium-soft)] text-[var(--medium)]"
-                          : "bg-surface-2 text-text-faint group-hover:text-brand"
-                    )}
-                  >
-                    {articleStatus === "completed" ? (
-                      <Check className="size-3.5" aria-hidden="true" />
-                    ) : articleStatus === "revisit" ? (
-                      <RotateCcw className="size-3.5" aria-hidden="true" />
-                    ) : (
-                      String(article.order || idx + 1).padStart(2, "0")
-                    )}
+                  <span className="mt-0.5 w-6 shrink-0 font-mono text-xs text-text-faint tabular-nums sm:mt-0">
+                    {String(article.order || idx + 1).padStart(2, "0")}
                   </span>
 
                   <div className="min-w-0 flex-1 space-y-0.5">
-                    <h2 className="font-heading text-base font-semibold tracking-tight text-foreground group-hover:text-brand">
+                    <h2 className="font-heading text-base font-semibold tracking-tight text-foreground">
                       <InlineCodeTitle text={article.title} />
                     </h2>
                     {article.summary && (
@@ -160,27 +139,27 @@ export function ChapterView({
                 </div>
 
                 <div className="flex shrink-0 items-center gap-3 text-xs">
-                  <span className="hidden items-center gap-1.5 font-mono text-text-faint sm:inline-flex">
+                  <span className="hidden items-center gap-2 font-mono text-text-faint sm:inline-flex">
                     {isProblem && (
                       <>
-                        <span className="text-brand">Problem</span>
+                        <span className="text-muted-foreground">Problem</span>
                         <span>·</span>
                       </>
                     )}
-                    <span
-                      className={cn(
-                        "capitalize",
-                        DIFFICULTY_DOT[article.difficulty]
-                      )}
-                    >
-                      {article.difficulty}
-                    </span>
+                    <DifficultyBadge difficulty={article.difficulty} />
                     <span>·</span>
                     <span>{article.readTime} min</span>
                   </span>
 
+                  {articleStatus === "completed" && (
+                    <Check
+                      className="size-3.5 text-muted-foreground"
+                      aria-label="Completed"
+                    />
+                  )}
+
                   <ArrowRight
-                    className="size-4 text-text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-brand"
+                    className="size-4 text-text-faint transition-colors group-hover:text-foreground"
                     aria-hidden="true"
                   />
                 </div>

@@ -2,7 +2,6 @@ import { useRef, useState, type ChangeEvent } from "react"
 import { Link } from "@tanstack/react-router"
 import { ArrowRight, Check, Download, Trash2, Upload } from "lucide-react"
 import { toast } from "sonner"
-import { ProgressBar } from "@/components/features/ProgressBar"
 import { ProgressRing } from "@/components/features/ProgressRing"
 import { Button } from "@/components/ui/button"
 import { ChapterIcon } from "@/components/ui/chapter-icon"
@@ -117,12 +116,11 @@ export function ProgressView({ bundle }: ProgressViewProps) {
     <div className="mx-auto max-w-4xl space-y-8">
       <section className="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 pb-6">
         <div className="space-y-1">
-          <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
+          <h1 className="font-heading text-[length:var(--text-page-title)] font-semibold tracking-tight">
             {bundle.handbook.name} Progress
           </h1>
           <p className="text-sm text-muted-foreground">
-            {overall.completed} completed · {overall.revisit} revisit ·{" "}
-            {overall.untouched} untouched
+            {overall.completed} completed · {overall.revisit} revisit
           </p>
         </div>
 
@@ -137,41 +135,42 @@ export function ProgressView({ bundle }: ProgressViewProps) {
 
       <section className="space-y-4">
         <h2 className="font-heading text-base font-semibold">By chapter</h2>
-        <div className="space-y-4 rounded-xl border border-border bg-surface p-5">
+        <div className="divide-y divide-border/80 rounded-md border border-border">
           {bundle.handbook.chapters.map((chapter) => {
             const chapterArticles = getArticlesForChapter(bundle, chapter.slug)
             const counts = getProgressCounts(chapterArticles, statusMap)
+            const chapterComplete =
+              counts.total > 0 && counts.completed === counts.total
             return (
-              <div key={chapter.slug} className="space-y-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <Link
-                    to="/$hb/c/$chapter"
-                    params={{ hb: bundle.handbook.id, chapter: chapter.slug }}
-                    className="inline-flex items-center gap-2 font-medium hover:text-brand"
-                  >
-                    <ChapterIcon
-                      icon={chapter.icon}
-                      emoji={chapter.emoji}
-                      className="size-4 text-muted-foreground"
+              <Link
+                key={chapter.slug}
+                to="/$hb/c/$chapter"
+                params={{ hb: bundle.handbook.id, chapter: chapter.slug }}
+                className="flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 text-sm transition-colors hover:bg-muted/40"
+              >
+                <span className="inline-flex items-center gap-2 font-medium text-foreground">
+                  <ChapterIcon
+                    icon={chapter.icon}
+                    emoji={chapter.emoji}
+                    className="size-4 text-muted-foreground"
+                  />
+                  <span>{chapter.title}</span>
+                </span>
+                <span className="inline-flex items-center gap-2 font-mono text-xs text-muted-foreground tabular-nums">
+                  {counts.revisit > 0 && (
+                    <span>{counts.revisit} revisit ·</span>
+                  )}
+                  <span>
+                    {counts.completed}/{counts.total}
+                  </span>
+                  {chapterComplete && (
+                    <Check
+                      className="size-3.5 text-muted-foreground"
+                      aria-label="Chapter completed"
                     />
-                    <span>{chapter.title}</span>
-                  </Link>
-                  <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
-                    {counts.revisit > 0 && (
-                      <span className="text-[var(--medium)]">
-                        {counts.revisit} revisit
-                      </span>
-                    )}
-                    <span className="text-muted-foreground">
-                      {counts.completed}/{counts.total} ({counts.percent}%)
-                    </span>
-                  </div>
-                </div>
-                <ProgressBar
-                  value={counts.percent}
-                  label={`${chapter.title} progress`}
-                />
-              </div>
+                  )}
+                </span>
+              </Link>
             )
           })}
         </div>
@@ -183,24 +182,24 @@ export function ProgressView({ bundle }: ProgressViewProps) {
         </h2>
 
         {revisitArticles.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border p-6 text-center">
+          <div className="rounded-md border border-dashed border-border p-6 text-center">
             <p className="text-sm text-muted-foreground">
               No articles flagged for revisit.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-border/80 rounded-xl border border-border bg-surface">
+          <div className="divide-y divide-border/80 rounded-md border border-border">
             {revisitArticles.map((article) => (
               <div
                 key={article.id}
-                className="group flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-surface-2/40"
+                className="group flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-muted/40"
               >
                 <Link
                   to="/$hb/a/$articleId"
                   params={{ hb: bundle.handbook.id, articleId: article.id }}
                   className="min-w-0 flex-1 space-y-0.5"
                 >
-                  <div className="font-heading text-sm font-semibold text-foreground group-hover:text-brand">
+                  <div className="font-heading text-sm font-semibold text-foreground">
                     <InlineCodeTitle text={article.title} />
                   </div>
                   <div className="font-mono text-xs text-text-faint">
@@ -216,7 +215,7 @@ export function ProgressView({ bundle }: ProgressViewProps) {
                     size="sm"
                     onClick={() => setStatus(article.id, "completed")}
                     aria-label={`Mark ${stripInlineCode(article.title)} as completed`}
-                    className="gap-1 text-xs text-muted-foreground hover:text-[var(--easy)]"
+                    className="gap-1 text-xs text-muted-foreground hover:text-foreground"
                   >
                     <Check className="size-3.5" aria-hidden="true" />
                     <span className="hidden sm:inline">Complete</span>
@@ -225,7 +224,7 @@ export function ProgressView({ bundle }: ProgressViewProps) {
                     to="/$hb/a/$articleId"
                     params={{ hb: bundle.handbook.id, articleId: article.id }}
                     aria-label={`Open ${stripInlineCode(article.title)}`}
-                    className="rounded-md p-1.5 text-muted-foreground transition-colors hover:text-brand"
+                    className="rounded-sm p-1.5 text-muted-foreground transition-colors hover:text-foreground"
                   >
                     <ArrowRight className="size-4" aria-hidden="true" />
                   </Link>
@@ -308,7 +307,7 @@ export function ProgressView({ bundle }: ProgressViewProps) {
           </DialogHeader>
 
           {pendingImport && (
-            <div className="rounded-xl border border-border bg-surface-2 px-3.5 py-2.5 font-mono text-xs text-muted-foreground">
+            <div className="rounded-md bg-muted px-3.5 py-2.5 font-mono text-xs text-muted-foreground">
               {pendingImport.statusCount} article status
               {pendingImport.statusCount === 1 ? "" : "es"} ·{" "}
               {pendingImport.bookmarkCount} bookmark

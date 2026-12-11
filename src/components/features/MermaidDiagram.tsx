@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react"
-import { Check, Code2, Copy, Workflow } from "lucide-react"
+import { AlertTriangle, Check, Code2, Copy } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -29,31 +29,13 @@ function enqueueMermaidRender(task: () => Promise<void>): Promise<void> {
   return next
 }
 
-function readThemePalette() {
+function isDarkTheme(): boolean {
   const root = document.documentElement
-  const styles = getComputedStyle(root)
-  const get = (name: string, fallback: string) =>
-    styles.getPropertyValue(name).trim() || fallback
-
-  const isDark =
-    root.classList.contains("dark") || !root.classList.contains("light")
-
-  return {
-    isDark,
-    bg: get("--bg", isDark ? "#0b0d12" : "#fafaf8"),
-    surface: get("--surface", isDark ? "#11141b" : "#ffffff"),
-    surface2: get("--surface-2", isDark ? "#171b24" : "#f3f4f6"),
-    border: get("--border", isDark ? "#232836" : "#e5e7eb"),
-    text: get("--text", isDark ? "#e8eaf0" : "#12141a"),
-    textMuted: get("--text-muted", isDark ? "#9aa3b5" : "#5b6475"),
-    accent: get("--accent", "#4a90e2"),
-    accent2: get("--accent-2", "#ffd43b"),
-    fontFamily: get(
-      "--font-sans",
-      '"Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif'
-    ),
-  }
+  return root.classList.contains("dark") || !root.classList.contains("light")
 }
+
+const GENERAL_MERMAID_FONT =
+  'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
 
 export function MermaidDiagram({
   code,
@@ -100,41 +82,20 @@ export function MermaidDiagram({
         const { default: mermaid } = await import("mermaid")
         if (cancelled) return
 
-        const palette = readThemePalette()
+        const dark = isDarkTheme()
         mermaid.initialize({
           startOnLoad: false,
           securityLevel: "strict",
-          theme: "base",
-          fontFamily: palette.fontFamily,
+          theme: dark ? "dark" : "default",
+          fontFamily: GENERAL_MERMAID_FONT,
           themeVariables: {
-            darkMode: palette.isDark,
-            background: palette.surface,
-            primaryColor: palette.surface2,
-            primaryTextColor: palette.text,
-            primaryBorderColor: palette.accent,
-            secondaryColor: palette.surface,
-            secondaryTextColor: palette.text,
-            secondaryBorderColor: palette.accent2,
-            tertiaryColor: palette.bg,
-            tertiaryTextColor: palette.textMuted,
-            tertiaryBorderColor: palette.border,
-            lineColor: palette.accent,
-            textColor: palette.text,
-            mainBkg: palette.surface2,
-            nodeBorder: palette.accent,
-            clusterBkg: palette.surface,
-            clusterBorder: palette.border,
-            edgeLabelBackground: palette.surface,
-            noteBkgColor: palette.surface2,
-            noteTextColor: palette.text,
-            noteBorderColor: palette.border,
-            actorBkg: palette.surface2,
-            actorBorder: palette.accent,
-            actorTextColor: palette.text,
-            signalColor: palette.accent,
-            signalTextColor: palette.text,
-            fontFamily: palette.fontFamily,
+            background: "transparent",
+            fontFamily: GENERAL_MERMAID_FONT,
+            fontSize: "14px",
+            dropShadow: "none",
           },
+          themeCSS:
+            ".node rect, .node circle, .node ellipse, .node polygon, .node path { filter: none; }",
         })
 
         const renderResult = await mermaid.render(
@@ -177,19 +138,12 @@ export function MermaidDiagram({
   return (
     <figure
       data-slot="mermaid-diagram"
-      className={cn(
-        "my-3 overflow-hidden rounded-xl border border-border bg-surface-2/60",
-        className
-      )}
+      className={cn("my-3 space-y-2", className)}
     >
-      <figcaption className="flex items-center justify-between gap-2 border-b border-border px-3 py-1.5">
-        <div className="flex items-center gap-2">
-          <Workflow className="size-3.5 text-brand" aria-hidden="true" />
-          <span className="text-xs font-semibold text-foreground">{title}</span>
-          <span className="rounded-md bg-surface px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-            mermaid
-          </span>
-        </div>
+      <figcaption className="flex items-center justify-between gap-2">
+        <span className="text-xs font-medium text-muted-foreground">
+          {title}
+        </span>
 
         <div className="flex items-center gap-1">
           <Tooltip>
@@ -202,7 +156,7 @@ export function MermaidDiagram({
                 onClick={() => setShowSource((v) => !v)}
                 className={cn(
                   "gap-1 text-xs text-muted-foreground hover:text-foreground",
-                  showSource && "bg-surface text-foreground"
+                  showSource && "bg-muted text-foreground"
                 )}
               >
                 <Code2 className="size-3.5" aria-hidden="true" />
@@ -231,10 +185,10 @@ export function MermaidDiagram({
                 {copied ? (
                   <>
                     <Check
-                      className="size-3.5 text-[var(--easy)]"
+                      className="size-3.5 text-foreground"
                       aria-hidden="true"
                     />
-                    <span className="text-[var(--easy)]">Copied</span>
+                    <span className="text-foreground">Copied</span>
                   </>
                 ) : (
                   <>
@@ -250,23 +204,27 @@ export function MermaidDiagram({
       </figcaption>
 
       {showSource ? (
-        <pre className="overflow-x-auto p-3.5 font-mono text-xs leading-relaxed text-foreground">
+        <pre className="overflow-x-auto rounded-md bg-surface-2 p-3.5 font-mono text-xs leading-relaxed text-foreground">
           <code>{code.trim()}</code>
         </pre>
       ) : error ? (
-        <div className="space-y-2 p-4 text-xs text-[var(--hard)]">
-          <p className="font-medium">Mermaid render error: {error}</p>
-          <pre className="overflow-x-auto rounded-lg border border-border bg-surface p-3 font-mono text-foreground">
+        <div className="space-y-2 rounded-md border border-border p-4 text-xs text-muted-foreground">
+          <p className="flex items-center gap-1.5 font-medium text-foreground">
+            <AlertTriangle
+              className="size-3.5 shrink-0 text-[var(--danger)]"
+              aria-hidden="true"
+            />
+            <span>Mermaid render error: {error}</span>
+          </p>
+          <pre className="overflow-x-auto font-mono text-muted-foreground">
             <code>{code.trim()}</code>
           </pre>
         </div>
       ) : !svg ? (
-        <div className="p-4">
-          <Skeleton className="h-36 w-full rounded-lg" />
-        </div>
+        <Skeleton className="h-36 w-full rounded-md" />
       ) : (
         <div
-          className="overflow-x-auto p-4 [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full"
+          className="overflow-x-auto py-2 [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full"
           dangerouslySetInnerHTML={{ __html: svg }}
         />
       )}

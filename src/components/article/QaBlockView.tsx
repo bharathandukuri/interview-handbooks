@@ -21,26 +21,24 @@ export function QaBlockView({ block }: { block: QaBlock }) {
   ].filter((t): t is { id: string; label: string; html: string } => t !== null)
 
   return (
-    <div data-slot="qa-block" className="border-y border-border/70 py-3.5">
+    <div
+      data-slot="qa-block"
+      className="rounded-md border border-border px-4 py-3"
+    >
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center justify-between gap-4 text-left"
       >
-        <div className="min-w-0 space-y-0.5">
-          <div className="text-[11px] font-medium tracking-wider text-brand uppercase">
-            {open ? "Hide answer" : "Reveal answer"}
-          </div>
-          <h3 className="font-heading text-base font-semibold text-foreground">
-            <InlineCodeTitle text={block.question} />
-          </h3>
-        </div>
+        <h3 className="min-w-0 font-heading text-base font-semibold text-foreground">
+          <InlineCodeTitle text={block.question} />
+        </h3>
 
         <ChevronDown
           className={cn(
             "size-4 shrink-0 text-muted-foreground transition-transform duration-(--duration-fast)",
-            open && "rotate-180 text-brand"
+            open && "rotate-180 text-foreground"
           )}
           aria-hidden="true"
         />
@@ -68,11 +66,7 @@ export function QaBlockView({ block }: { block: QaBlock }) {
                     ))}
                   </TabsList>
                   {extraTabs.map((tab) => (
-                    <TabsContent
-                      key={tab.id}
-                      value={tab.id}
-                      className="mt-2.5 border-l-2 border-border pl-3.5"
-                    >
+                    <TabsContent key={tab.id} value={tab.id} className="mt-2.5">
                       <RichContent html={tab.html} className="text-sm" />
                     </TabsContent>
                   ))}

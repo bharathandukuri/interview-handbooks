@@ -591,7 +591,11 @@ function buildBlockFromDirective(
     const captionNodes = bodyChildren.filter(
       (n) => n !== sourceNode && n !== outputNode
     )
-    const language = sourceNode.lang?.trim() || "text"
+    const language = sourceNode.lang?.trim() || attrs.lang?.trim() || "text"
+    const highlightedSourceNode =
+      !sourceNode.lang?.trim() && attrs.lang?.trim()
+        ? { ...sourceNode, lang: attrs.lang.trim() }
+        : sourceNode
     const rawCode = sourceNode.value ?? ""
 
     return {
@@ -603,7 +607,7 @@ function buildBlockFromDirective(
         attrs.title ??
         undefined,
       language,
-      html: render([sourceNode]),
+      html: render([highlightedSourceNode]),
       rawCode,
       outputHtml: outputNode ? render([outputNode]) : undefined,
       outputText: outputNode?.value ?? undefined,

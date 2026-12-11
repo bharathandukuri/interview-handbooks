@@ -21,10 +21,11 @@ export function NotFound({
       data-slot="not-found"
       className="flex min-h-[60vh] items-center justify-center px-4 py-12"
     >
-      <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-7 text-center shadow-(--shadow-card)">
-        <div className="mx-auto mb-4 flex size-11 items-center justify-center rounded-xl border border-border bg-surface-2 text-brand">
-          <Compass className="size-5" aria-hidden="true" />
-        </div>
+      <div className="w-full max-w-md rounded-md border border-border p-7 text-center">
+        <Compass
+          className="mx-auto mb-4 size-5 text-muted-foreground"
+          aria-hidden="true"
+        />
         <h1 className="font-heading text-xl font-semibold tracking-tight text-foreground">
           {title}
         </h1>

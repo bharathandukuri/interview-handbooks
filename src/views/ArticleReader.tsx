@@ -1,11 +1,7 @@
 import { useEffect } from "react"
-import {
-  HotkeysProvider,
-  useFormatForDisplay,
-  useHotkey,
-} from "@tanstack/react-hotkeys"
+import { HotkeysProvider, useHotkey } from "@tanstack/react-hotkeys"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { ArrowLeft, ArrowRight, Bookmark } from "lucide-react"
+import { ArrowLeft, ArrowRight, Bookmark, Flame } from "lucide-react"
 import { ProblemHeader } from "@/components/article/ProblemHeader"
 import { SectionRenderer } from "@/components/article/SectionRenderer"
 import { StatusToggle } from "@/components/features/StatusToggle"
@@ -13,8 +9,7 @@ import { ArticleToc, useArticleHeadings } from "@/components/layout/ArticleToc"
 import { Button } from "@/components/ui/button"
 import { DifficultyBadge } from "@/components/ui/difficulty-badge"
 import { InlineCodeTitle } from "@/components/ui/inline-code-title"
-import { Kbd } from "@/components/ui/kbd"
-import { appHotkeys, formatHotkeyLabel } from "@/lib/keyboard"
+import { appHotkeys } from "@/lib/keyboard"
 import { getAdjacentArticles, getRelatedArticlesInfo } from "@/lib/selectors"
 import { stripInlineCode } from "@/lib/text"
 import type { Article, HandbookBundle } from "@/lib/types"
@@ -45,7 +40,6 @@ export function ArticleReader({ bundle, article }: ArticleReaderProps) {
 
 function ArticleReaderContent({ bundle, article }: ArticleReaderProps) {
   const navigate = useNavigate()
-  const formatForDisplay = useFormatForDisplay()
   const statusMap = useProgressStore((s) => s.status)
   const status = statusMap[article.id]
   const bookmarked = useProgressStore((s) => s.bookmarks.includes(article.id))
@@ -150,31 +144,17 @@ function ArticleReaderContent({ bundle, article }: ArticleReaderProps) {
     goBackToChapter()
   })
 
-  const prevKey = formatHotkeyLabel(
-    appHotkeys["article.prev"].hotkey ?? "ArrowLeft",
-    formatForDisplay
-  )
-  const nextKey = formatHotkeyLabel(
-    appHotkeys["article.next"].hotkey ?? "ArrowRight",
-    formatForDisplay
-  )
-  const backKey = formatHotkeyLabel(
-    appHotkeys["article.back"].hotkey ?? "B",
-    formatForDisplay
-  )
-
   return (
     <div
       data-article-reader
       className="lg:grid lg:grid-cols-[minmax(0,1fr)_220px] lg:gap-10"
     >
       {/* Main single-column editorial reading flow */}
-      <div className="min-w-0 space-y-8">
+      <div className="max-w-[var(--reading-max-width)] min-w-0 space-y-8">
         <div data-print-hide="true">
           <Link
             to="/$hb/c/$chapter"
             params={{ hb: bundle.handbook.id, chapter: article.chapter }}
-            title={`Back to ${chapter?.title ?? "chapter"} (${backKey})`}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" />
@@ -192,30 +172,31 @@ function ArticleReaderContent({ bundle, article }: ArticleReaderProps) {
               onToggleBookmark={() => toggleBookmark(article.id)}
             />
           ) : (
-            <header className="space-y-4 border-b border-border/70 pb-6">
-              <div className="flex flex-wrap items-center gap-2.5 text-xs text-text-faint">
+            <header className="space-y-3 border-b border-border/70 pb-6">
+              <h1 className="font-heading text-[length:var(--text-page-title)] font-semibold tracking-tight text-foreground">
+                <InlineCodeTitle text={article.title} />
+              </h1>
+
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
                 <DifficultyBadge difficulty={article.difficulty} />
+                <span>·</span>
                 <span>{article.readTime} min read</span>
                 {article.mostAsked && (
                   <>
                     <span>·</span>
-                    <span className="font-medium text-[var(--medium)]">
-                      Most asked
+                    <span className="inline-flex items-center gap-1 text-muted-foreground">
+                      <Flame className="size-3" aria-hidden="true" />
+                      <span>Most asked</span>
                     </span>
                   </>
                 )}
               </div>
 
-              <div className="space-y-2">
-                <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-                  <InlineCodeTitle text={article.title} />
-                </h1>
-                {article.summary && (
-                  <p className="text-base leading-relaxed text-muted-foreground">
-                    {article.summary}
-                  </p>
-                )}
-              </div>
+              {article.summary && (
+                <p className="text-base leading-relaxed text-muted-foreground">
+                  {article.summary}
+                </p>
+              )}
 
               <div
                 data-print-hide="true"
@@ -237,7 +218,7 @@ function ArticleReaderContent({ bundle, article }: ArticleReaderProps) {
                   onClick={() => toggleBookmark(article.id)}
                   className={cn(
                     "gap-1.5 text-xs",
-                    bookmarked ? "text-brand" : "text-muted-foreground"
+                    bookmarked ? "text-foreground" : "text-muted-foreground"
                   )}
                 >
                   <Bookmark
@@ -304,7 +285,6 @@ function ArticleReaderContent({ bundle, article }: ArticleReaderProps) {
               asChild
               variant="outline"
               size="sm"
-              title={`Previous article (${prevKey} or P)`}
               className="max-w-64 gap-2 sm:max-w-80"
             >
               <Link
@@ -313,7 +293,6 @@ function ArticleReaderContent({ bundle, article }: ArticleReaderProps) {
               >
                 <ArrowLeft className="size-3.5 shrink-0" aria-hidden="true" />
                 <span className="truncate">{stripInlineCode(prev.title)}</span>
-                <Kbd className="hidden sm:inline-flex">{prevKey}</Kbd>
               </Link>
             </Button>
           ) : (
@@ -324,20 +303,12 @@ function ArticleReaderContent({ bundle, article }: ArticleReaderProps) {
           )}
 
           {next ? (
-            <Button
-              asChild
-              size="sm"
-              title={`Next article (${nextKey} or N)`}
-              className="max-w-64 gap-2 sm:max-w-80"
-            >
+            <Button asChild size="sm" className="max-w-64 gap-2 sm:max-w-80">
               <Link
                 to="/$hb/a/$articleId"
                 params={{ hb: bundle.handbook.id, articleId: next.id }}
               >
                 <span className="truncate">{stripInlineCode(next.title)}</span>
-                <Kbd className="hidden bg-primary-foreground/15 text-primary-foreground sm:inline-flex">
-                  {nextKey}
-                </Kbd>
                 <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
               </Link>
             </Button>

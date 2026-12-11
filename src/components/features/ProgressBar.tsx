@@ -19,7 +19,6 @@ export function ProgressBar({
   barClassName,
 }: ProgressBarProps) {
   const clamped = Math.max(0, Math.min(100, Math.round(value)))
-  const isComplete = clamped >= 100
 
   return (
     <div
@@ -31,15 +30,14 @@ export function ProgressBar({
       data-slot="progress-bar"
       className={cn(
         "relative w-full overflow-hidden rounded-full bg-muted",
-        size === "sm" ? "h-1.5" : "h-2",
+        size === "sm" ? "h-1" : "h-1.5",
         className
       )}
     >
       <div
         data-slot="progress-bar-fill"
         className={cn(
-          "h-full rounded-full transition-[width,background-color] duration-(--duration-slow) ease-(--ease-standard) motion-reduce:transition-none",
-          isComplete ? "bg-[var(--easy)]" : "bg-[var(--accent)]",
+          "h-full rounded-full bg-primary transition-[width] duration-(--duration-slow) ease-(--ease-standard) motion-reduce:transition-none",
           barClassName
         )}
         style={{ width: `${clamped}%` }}

@@ -26,7 +26,7 @@ export function BookmarksView({ bundle }: BookmarksViewProps) {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <header className="space-y-1 border-b border-border/70 pb-5">
-        <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
+        <h1 className="font-heading text-[length:var(--text-page-title)] font-semibold tracking-tight">
           Bookmarks
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -37,7 +37,7 @@ export function BookmarksView({ bundle }: BookmarksViewProps) {
       </header>
 
       {bookmarkedArticles.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border p-8 text-center">
+        <div className="rounded-md border border-dashed border-border p-8 text-center">
           <p className="text-sm font-medium text-foreground">
             No bookmarks yet.
           </p>
@@ -51,7 +51,7 @@ export function BookmarksView({ bundle }: BookmarksViewProps) {
           </Button>
         </div>
       ) : (
-        <div className="divide-y divide-border/80 rounded-xl border border-border bg-surface">
+        <div className="divide-y divide-border/80 rounded-md border border-border">
           {bookmarkedArticles.map((article) => {
             const articleStatus = statusMap[article.id]
             const chapterTitle =
@@ -59,14 +59,14 @@ export function BookmarksView({ bundle }: BookmarksViewProps) {
             return (
               <div
                 key={article.id}
-                className="group flex items-center justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-surface-2/40"
+                className="group flex items-center justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-muted/40"
               >
                 <Link
                   to="/$hb/a/$articleId"
                   params={{ hb: bundle.handbook.id, articleId: article.id }}
                   className="min-w-0 flex-1 space-y-0.5"
                 >
-                  <div className="font-heading text-base font-semibold text-foreground group-hover:text-brand">
+                  <div className="font-heading text-base font-semibold text-foreground">
                     <InlineCodeTitle text={article.title} />
                   </div>
                   <div className="font-mono text-xs text-text-faint">
@@ -83,7 +83,7 @@ export function BookmarksView({ bundle }: BookmarksViewProps) {
                     onClick={() => toggleBookmark(article.id)}
                     aria-label={`Remove bookmark for ${stripInlineCode(article.title)}`}
                     title="Remove bookmark"
-                    className="text-brand hover:text-destructive"
+                    className="text-muted-foreground hover:text-destructive"
                   >
                     <Bookmark
                       className="size-4 fill-current"
@@ -94,7 +94,7 @@ export function BookmarksView({ bundle }: BookmarksViewProps) {
                     to="/$hb/a/$articleId"
                     params={{ hb: bundle.handbook.id, articleId: article.id }}
                     aria-label={`Open ${stripInlineCode(article.title)}`}
-                    className="rounded-md p-1 text-muted-foreground transition-colors group-hover:text-brand"
+                    className="rounded-sm p-1 text-muted-foreground transition-colors group-hover:text-foreground"
                   >
                     <ArrowRight className="size-4" aria-hidden="true" />
                   </Link>

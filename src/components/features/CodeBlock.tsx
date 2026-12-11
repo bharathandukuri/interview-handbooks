@@ -65,17 +65,10 @@ export function CodeBlock({
 
   const toneContainerClass =
     tone === "trap"
-      ? "border-[color-mix(in_srgb,var(--hard)_40%,transparent)] bg-[color-mix(in_srgb,var(--hard-soft)_55%,var(--surface-2))]"
+      ? "border-l-2 border-[var(--danger)]"
       : tone === "fix"
-        ? "border-[color-mix(in_srgb,var(--easy)_40%,transparent)] bg-[color-mix(in_srgb,var(--easy-soft)_55%,var(--surface-2))]"
-        : "border-border bg-surface-2"
-
-  const toneHeaderClass =
-    tone === "trap"
-      ? "border-[color-mix(in_srgb,var(--hard)_25%,transparent)]"
-      : tone === "fix"
-        ? "border-[color-mix(in_srgb,var(--easy)_25%,transparent)]"
-        : "border-border"
+        ? "border-l-2 border-[var(--success)]"
+        : undefined
 
   return (
     <div
@@ -83,31 +76,26 @@ export function CodeBlock({
       data-tone={tone}
       data-line-numbers={showLineNumbers ? "true" : "false"}
       className={cn(
-        "my-3 overflow-hidden rounded-xl border",
+        "my-3 overflow-hidden rounded-md bg-surface-2",
         toneContainerClass,
         className
       )}
     >
-      <div
-        className={cn(
-          "flex items-center justify-between gap-2 border-b px-3 py-1.5",
-          toneHeaderClass
-        )}
-      >
+      <div className="flex items-center justify-between gap-2 px-3.5 pt-2.5 pb-1">
         <div className="flex items-center gap-2">
           {title && (
             <span
               className={cn(
-                "text-xs font-semibold",
-                tone === "trap" && "text-[var(--hard)]",
-                tone === "fix" && "text-[var(--easy)]",
+                "text-xs font-medium",
+                tone === "trap" && "text-[var(--danger)]",
+                tone === "fix" && "text-[var(--success)]",
                 tone === "default" && "text-foreground"
               )}
             >
               {title}
             </span>
           )}
-          <span className="rounded-md bg-surface px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+          <span className="font-mono text-[11px] text-muted-foreground">
             {language}
           </span>
         </div>
@@ -124,7 +112,7 @@ export function CodeBlock({
                 onClick={() => setWrapped((v) => !v)}
                 className={cn(
                   "text-muted-foreground hover:text-foreground",
-                  wrapped && "bg-surface text-foreground"
+                  wrapped && "bg-background/50 text-foreground"
                 )}
               >
                 <WrapText className="size-3.5" aria-hidden="true" />
@@ -148,10 +136,10 @@ export function CodeBlock({
                 {copied ? (
                   <>
                     <Check
-                      className="size-3.5 text-[var(--easy)]"
+                      className="size-3.5 text-foreground"
                       aria-hidden="true"
                     />
-                    <span className="text-[var(--easy)]">Copied</span>
+                    <span className="text-foreground">Copied</span>
                   </>
                 ) : (
                   <>
@@ -171,7 +159,7 @@ export function CodeBlock({
       <div
         ref={codeContainerRef}
         className={cn(
-          "overflow-x-auto p-3.5 [&_pre]:m-0 [&_pre]:bg-transparent! [&_pre]:p-0 [&_pre]:font-mono [&_pre]:text-[length:var(--text-sm)] [&_pre]:leading-relaxed [&_pre]:outline-none",
+          "overflow-x-auto px-3.5 py-3 [&_pre]:m-0 [&_pre]:bg-transparent! [&_pre]:p-0 [&_pre]:font-mono [&_pre]:text-[length:var(--text-sm)] [&_pre]:leading-relaxed [&_pre]:outline-none",
           wrapped &&
             "[&_code]:whitespace-pre-wrap [&_pre]:break-words [&_pre]:whitespace-pre-wrap"
         )}
@@ -179,7 +167,7 @@ export function CodeBlock({
       />
 
       {outputHtml && (
-        <div className="border-t border-border bg-surface px-3.5 py-2.5">
+        <div className="border-t border-border/60 px-3.5 py-2.5">
           <div className="mb-1 font-mono text-[11px] font-medium tracking-wider text-text-faint uppercase">
             Output
           </div>
@@ -191,7 +179,7 @@ export function CodeBlock({
       )}
 
       {footerSlot && (
-        <div className="border-t border-border bg-surface px-3 py-2">
+        <div className="border-t border-border/60 px-3.5 py-2">
           {footerSlot}
         </div>
       )}

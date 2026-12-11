@@ -1,7 +1,7 @@
 import { Code2, FileText } from "lucide-react"
 import { HighlightedText } from "@/components/features/HighlightedText"
-import { Badge } from "@/components/ui/badge"
 import { CommandGroup, CommandItem } from "@/components/ui/command"
+import { DifficultyBadge } from "@/components/ui/difficulty-badge"
 import type { SearchMatchResult } from "@/lib/search"
 import type { ArticleKind, SearchEntry } from "@/lib/types"
 
@@ -31,7 +31,6 @@ function ResultRowBody({
     item: article,
     titleSegments,
     chapterSegments,
-    matchedTags,
     matchedSection,
     bodySnippet,
   } = result
@@ -39,7 +38,10 @@ function ResultRowBody({
 
   return (
     <>
-      <Icon className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
+      <Icon
+        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+        aria-hidden="true"
+      />
       <div className="min-w-0 flex-1 space-y-0.5">
         <div className="flex items-center gap-2">
           <HighlightedText
@@ -49,26 +51,17 @@ function ResultRowBody({
           <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">
             <HighlightedText segments={chapterSegments} />
           </span>
-          <Badge variant="outline" className="shrink-0 text-[10px] capitalize">
-            {article.difficulty}
-          </Badge>
+          <DifficultyBadge difficulty={article.difficulty} />
         </div>
 
-        {(matchedSection || bodySnippet || matchedTags.length > 0) && (
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        {(matchedSection || bodySnippet) && (
+          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
             {matchedSection && (
-              <span className="rounded border border-border bg-surface-2 px-1.5 py-0.5 text-[10px]">
-                § <HighlightedText segments={matchedSection} />
+              <span>
+                <HighlightedText segments={matchedSection} />
               </span>
             )}
-            {matchedTags.slice(0, 2).map((tag) => (
-              <span
-                key={tag.tag}
-                className="rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[10px]"
-              >
-                #<HighlightedText segments={tag.segments} />
-              </span>
-            ))}
+            {matchedSection && bodySnippet && <span>·</span>}
             {bodySnippet && (
               <span className="min-w-0 truncate text-[11px]">
                 <HighlightedText segments={bodySnippet} />
@@ -100,7 +93,7 @@ export function SearchResults({
             key={result.item.id}
             type="button"
             onClick={() => onSelect(result.item)}
-            className="flex w-full items-start gap-2.5 rounded-lg border border-transparent px-3 py-2 text-left text-sm transition-colors hover:border-border hover:bg-muted/60"
+            className="flex w-full items-start gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-muted"
           >
             <ResultRowBody result={result} />
           </button>

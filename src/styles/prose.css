@@ -1,7 +1,7 @@
 .prose-card,
 .prose-article {
   max-width: var(--reading-max-width);
-  font-size: calc(var(--text-reading) * var(--font-scale));
+  font-size: calc(var(--text-body) * var(--font-scale));
   line-height: var(--leading-reading);
   color: var(--text);
 }
@@ -11,11 +11,26 @@
 .prose-card h3,
 .prose-card h4 {
   font-family: var(--font-heading);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   font-weight: 600;
   color: var(--text);
-  margin-top: 1.5em;
-  margin-bottom: 0.5em;
+  margin-top: 1.75em;
+  margin-bottom: 0.6em;
+}
+
+.prose-card h2 {
+  font-size: var(--text-section-heading);
+  line-height: 1.35;
+}
+
+.prose-card h3 {
+  font-size: 1.0625rem;
+  line-height: 1.4;
+}
+
+.prose-card h4 {
+  font-size: var(--text-body);
+  line-height: 1.45;
 }
 
 .prose-card h1:first-child,
@@ -25,8 +40,8 @@
 }
 
 .prose-card p {
-  margin-top: 0.75em;
-  margin-bottom: 0.75em;
+  margin-top: 1em;
+  margin-bottom: 1em;
 }
 
 .prose-card p:first-child {
@@ -59,10 +74,18 @@
 .prose-card :not(pre) > code {
   font-family: var(--font-mono);
   font-size: 0.875em;
+  color: inherit;
   background-color: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 0.1em 0.35em;
+}
+
+.prose-card h1 code,
+.prose-card h2 code,
+.prose-card h3 code,
+.prose-card h4 code {
+  background-color: transparent;
+  padding: 0;
 }
 
 .prose-card pre {
@@ -75,8 +98,12 @@
 
 .prose-card a {
   color: var(--accent);
-  text-decoration: underline;
+  text-decoration: none;
   text-underline-offset: 3px;
+}
+
+.prose-card a:hover {
+  text-decoration: underline;
 }
 
 .prose-card table {
@@ -88,14 +115,26 @@
 
 .prose-card th,
 .prose-card td {
-  border: 1px solid var(--border);
   padding: var(--space-2) var(--space-3);
   text-align: left;
 }
 
+.prose-card th:first-child,
+.prose-card td:first-child {
+  padding-left: 0;
+}
+
+.prose-card thead tr {
+  border-bottom: 1px solid var(--border);
+}
+
+.prose-card tbody tr + tr {
+  border-top: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+}
+
 .prose-card th {
-  background-color: var(--surface-2);
   font-weight: 600;
+  color: var(--text);
 }
 
 /* Shiki dual-theme CSS variable activation */
@@ -147,12 +186,9 @@
 .katex-display {
   display: block;
   margin: 1rem 0;
-  padding: 0.85rem 1rem;
+  padding: 0.5rem 0;
   overflow-x: auto;
   overflow-y: hidden;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background-color: var(--surface-2);
 }
 
 .katex-display > .katex {

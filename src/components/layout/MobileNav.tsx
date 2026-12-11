@@ -35,14 +35,16 @@ export function MobileNav({
     <nav
       data-slot="mobile-nav"
       aria-label="Mobile navigation"
-      className="fixed inset-x-0 bottom-0 z-30 flex items-center border-t border-border bg-surface/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 flex items-center border-t border-border bg-background px-1 pb-[env(safe-area-inset-bottom)] sm:hidden"
     >
       <Link
         to="/$hb"
         params={{ hb: handbook.id }}
         className={cn(
           linkBaseClass,
-          isHomeActive ? "text-brand" : "text-muted-foreground"
+          isHomeActive
+            ? "font-semibold text-foreground"
+            : "text-muted-foreground"
         )}
       >
         <Home className="size-4" aria-hidden="true" />
@@ -55,7 +57,9 @@ export function MobileNav({
           params={{ hb: handbook.id, chapter: targetChapter }}
           className={cn(
             linkBaseClass,
-            isChaptersActive ? "text-brand" : "text-muted-foreground"
+            isChaptersActive
+              ? "font-semibold text-foreground"
+              : "text-muted-foreground"
           )}
         >
           <BookOpen className="size-4" aria-hidden="true" />
@@ -68,7 +72,9 @@ export function MobileNav({
         params={{ hb: handbook.id }}
         className={cn(
           linkBaseClass,
-          isRevisionActive ? "text-brand" : "text-muted-foreground"
+          isRevisionActive
+            ? "font-semibold text-foreground"
+            : "text-muted-foreground"
         )}
       >
         <Zap className="size-4" aria-hidden="true" />
@@ -92,7 +98,9 @@ export function MobileNav({
         params={{ hb: handbook.id }}
         className={cn(
           linkBaseClass,
-          isProgressActive ? "text-brand" : "text-muted-foreground"
+          isProgressActive
+            ? "font-semibold text-foreground"
+            : "text-muted-foreground"
         )}
       >
         <BarChart3 className="size-4" aria-hidden="true" />

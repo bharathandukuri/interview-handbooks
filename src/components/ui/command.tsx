@@ -21,7 +21,7 @@ function Command({
     <CommandPrimitive
       data-slot="command"
       className={cn(
-        "flex size-full flex-col overflow-hidden rounded-2xl! bg-popover text-popover-foreground",
+        "flex size-full flex-col overflow-hidden rounded-lg! bg-popover text-popover-foreground",
         className
       )}
       {...props}
@@ -50,7 +50,7 @@ function CommandDialog({
       </DialogHeader>
       <DialogContent
         className={cn(
-          "top-[14vh] w-[calc(100%-2rem)] translate-y-0 overflow-hidden rounded-2xl! border border-border bg-surface p-0 shadow-2xl ring-1 ring-white/5 sm:max-w-2xl",
+          "top-[14vh] w-[calc(100%-2rem)] translate-y-0 overflow-hidden rounded-lg! border border-border bg-surface p-0 shadow-lg sm:max-w-2xl",
           className
         )}
         showCloseButton={showCloseButton}
@@ -154,7 +154,7 @@ function CommandItem({
     <CommandPrimitive.Item
       data-slot="command-item"
       className={cn(
-        "group/command-item relative flex cursor-default items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-selected:bg-surface-2 data-selected:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-selected:*:[svg]:text-foreground",
+        "group/command-item relative flex cursor-default items-center gap-2.5 rounded-md px-3 py-2.5 text-sm outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-selected:bg-surface-2 data-selected:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-selected:*:[svg]:text-foreground",
         className
       )}
       {...props}

@@ -14,7 +14,7 @@ describe("theme-matched scrollbars and KaTeX CSS tokens", () => {
     expect(baseCss).toContain("::-webkit-scrollbar-thumb")
     expect(baseCss).toContain("background-color: var(--border);")
     expect(baseCss).toContain("background-color: var(--text-faint);")
-    expect(baseCss).toContain("background-color: var(--accent);")
+    expect(baseCss).toContain("background-color: var(--text-muted);")
     expect(baseCss).toContain('@import "katex/dist/katex.min.css";')
   })
 
@@ -23,28 +23,28 @@ describe("theme-matched scrollbars and KaTeX CSS tokens", () => {
 
     expect(scrollArea).toContain("bg-border")
     expect(scrollArea).toContain("hover:bg-text-faint")
-    expect(scrollArea).toContain("active:bg-brand")
+    expect(scrollArea).toContain("active:bg-text-muted")
   })
 
-  it("themes KaTeX inline and block display styles via CSS variables", () => {
+  it("themes KaTeX inline and block display styles without borders or fills", () => {
     const proseCss = readWorkspaceFile("src/styles/prose.css")
+    const displayMatch = proseCss.match(/\.katex-display\s*\{([^}]*)\}/)
 
     expect(proseCss).toContain(".katex {")
     expect(proseCss).toContain("color: var(--text);")
-    expect(proseCss).toContain(".katex-display {")
-    expect(proseCss).toContain("background-color: var(--surface-2);")
-    expect(proseCss).toContain("border: 1px solid var(--border);")
-    expect(proseCss).toContain("border-radius: var(--radius-md);")
+    expect(displayMatch).not.toBeNull()
+    expect(displayMatch![1]).not.toContain("background-color:")
+    expect(displayMatch![1]).not.toContain("border:")
   })
 
-  it("defines distinct dark and light palette values for scrollbar and math tokens", () => {
+  it("defines distinct dark and light neutral palette values", () => {
     const tokensCss = readWorkspaceFile("src/styles/tokens.css")
 
     expect(tokensCss).toContain("color-scheme: dark;")
     expect(tokensCss).toContain("color-scheme: light;")
-    expect(tokensCss).toMatch(/\.dark\s*\{[\s\S]*--border:\s*#232836;/)
-    expect(tokensCss).toMatch(/\.light\s*\{[\s\S]*--border:\s*#e5e7eb;/)
-    expect(tokensCss).toMatch(/\.dark\s*\{[\s\S]*--surface-2:\s*#171b24;/)
-    expect(tokensCss).toMatch(/\.light\s*\{[\s\S]*--surface-2:\s*#f3f4f6;/)
+    expect(tokensCss).toMatch(/\.dark\s*\{[\s\S]*--border:\s*#27272c;/)
+    expect(tokensCss).toMatch(/\.light\s*\{[\s\S]*--border:\s*#e4e4e7;/)
+    expect(tokensCss).toMatch(/\.dark\s*\{[\s\S]*--surface-2:\s*#202024;/)
+    expect(tokensCss).toMatch(/\.light\s*\{[\s\S]*--surface-2:\s*#f4f4f5;/)
   })
 })

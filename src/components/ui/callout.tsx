@@ -23,51 +23,47 @@ const CALLOUT_CONFIG: Record<
     defaultTitle: string
     icon: typeof Lightbulb
     borderStyle: string
-    bgStyle: string
-    accentColor: string
+    bgStyle?: string
+    iconColor: string
   }
 > = {
   tip: {
     defaultTitle: "Tip",
     icon: Lightbulb,
-    borderStyle: "border-l-[var(--easy)]",
-    bgStyle: "bg-[color-mix(in_srgb,var(--easy-soft)_55%,transparent)]",
-    accentColor: "text-[var(--easy)]",
+    borderStyle: "border-l-border",
+    iconColor: "text-muted-foreground",
   },
   note: {
     defaultTitle: "Note",
     icon: Info,
-    borderStyle: "border-l-[var(--accent)]",
-    bgStyle: "bg-[color-mix(in_srgb,var(--accent-soft)_55%,transparent)]",
-    accentColor: "text-[var(--accent)]",
+    borderStyle: "border-l-border",
+    iconColor: "text-muted-foreground",
   },
   pitfall: {
     defaultTitle: "Pitfall",
     icon: AlertTriangle,
-    borderStyle: "border-l-[var(--hard)]",
-    bgStyle: "bg-[color-mix(in_srgb,var(--hard-soft)_55%,transparent)]",
-    accentColor: "text-[var(--hard)]",
+    borderStyle: "border-l-[var(--danger)]",
+    bgStyle: "bg-[var(--danger-soft)]",
+    iconColor: "text-[var(--danger)]",
   },
   warning: {
     defaultTitle: "Warning",
     icon: AlertOctagon,
-    borderStyle: "border-l-[var(--medium)]",
-    bgStyle: "bg-[color-mix(in_srgb,var(--medium-soft)_55%,transparent)]",
-    accentColor: "text-[var(--medium)]",
+    borderStyle: "border-l-[var(--warning)]",
+    bgStyle: "bg-[var(--warning-soft)]",
+    iconColor: "text-[var(--warning)]",
   },
   insight: {
     defaultTitle: "Insight",
     icon: Sparkles,
-    borderStyle: "border-l-[var(--accent)]",
-    bgStyle: "bg-[color-mix(in_srgb,var(--accent-soft)_55%,transparent)]",
-    accentColor: "text-[var(--accent)]",
+    borderStyle: "border-l-border",
+    iconColor: "text-muted-foreground",
   },
   complexity: {
     defaultTitle: "Complexity",
     icon: Gauge,
-    borderStyle: "border-l-[var(--medium)]",
-    bgStyle: "bg-[color-mix(in_srgb,var(--medium-soft)_55%,transparent)]",
-    accentColor: "text-[var(--medium)]",
+    borderStyle: "border-l-border",
+    iconColor: "text-muted-foreground",
   },
 }
 
@@ -81,22 +77,21 @@ export function Callout({ variant, title, children, className }: CalloutProps) {
       data-slot="callout"
       data-variant={variant}
       className={cn(
-        "my-4 rounded-r-lg border-l-3 px-4 py-3 text-sm leading-relaxed",
+        "my-4 border-l-2 pl-4 text-sm leading-relaxed",
+        config.bgStyle ? "rounded-r-md py-2.5 pr-4" : "py-0.5",
         config.borderStyle,
         config.bgStyle,
         className
       )}
     >
-      <div
-        className={cn(
-          "mb-1 flex items-center gap-1.5 text-xs font-semibold tracking-wide",
-          config.accentColor
-        )}
-      >
-        <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+      <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-foreground">
+        <Icon
+          className={cn("size-3.5 shrink-0", config.iconColor)}
+          aria-hidden="true"
+        />
         <span>{heading}</span>
       </div>
-      <div className="text-foreground/90 [&>p]:my-1 [&>p:first-child]:mt-0 [&>p:last-child]:mb-0">
+      <div className="text-muted-foreground [&>p]:my-1 [&>p:first-child]:mt-0 [&>p:last-child]:mb-0">
         {children}
       </div>
     </aside>

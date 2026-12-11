@@ -15,7 +15,7 @@ export function HighlightedText({ segments, className }: HighlightedTextProps) {
         segment.highlighted ? (
           <mark
             key={index}
-            className="rounded-xs bg-[var(--accent-soft)] px-0.5 font-semibold text-brand"
+            className="rounded-sm bg-muted px-0.5 font-semibold text-foreground"
           >
             {segment.text}
           </mark>

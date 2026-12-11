@@ -21,7 +21,6 @@ export function ProgressRing({
   const radius = (size - strokeWidth) / 2
   const circumference = 2 * Math.PI * radius
   const dashOffset = circumference - (clamped / 100) * circumference
-  const isComplete = clamped >= 100
 
   return (
     <div
@@ -49,7 +48,7 @@ export function ProgressRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="var(--border)"
+          stroke="var(--surface-2)"
           strokeWidth={strokeWidth}
         />
         <circle
@@ -57,12 +56,12 @@ export function ProgressRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke={isComplete ? "var(--easy)" : "var(--accent)"}
+          stroke="var(--accent)"
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={dashOffset}
-          className="transition-[stroke-dashoffset,stroke] duration-(--duration-slow) ease-(--ease-standard)"
+          className="transition-[stroke-dashoffset] duration-(--duration-slow) ease-(--ease-standard) motion-reduce:transition-none"
         />
       </svg>
       {showValue && (

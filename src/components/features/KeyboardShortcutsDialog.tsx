@@ -28,7 +28,10 @@ export function KeyboardShortcutsDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Keyboard className="size-4 text-brand" aria-hidden="true" />
+            <Keyboard
+              className="size-4 text-muted-foreground"
+              aria-hidden="true"
+            />
             <span>Keyboard shortcuts</span>
           </DialogTitle>
           <DialogDescription>
@@ -44,11 +47,11 @@ export function KeyboardShortcutsDialog({
                 {group.title}
               </h3>
 
-              <div className="divide-y divide-border rounded-xl border border-border bg-surface-2/40">
+              <div className="divide-y divide-border/60">
                 {group.items.map((item) => (
                   <div
                     key={item.id}
-                    className="flex items-center justify-between gap-4 px-3.5 py-2.5"
+                    className="flex items-center justify-between gap-4 py-2.5"
                   >
                     <div className="min-w-0">
                       <div className="text-sm font-medium text-foreground">
@@ -67,9 +70,7 @@ export function KeyboardShortcutsDialog({
                               {item.mode === "sequence" ? "then" : "/"}
                             </span>
                           )}
-                          <Kbd className="border border-border bg-surface text-foreground">
-                            {keyLabel}
-                          </Kbd>
+                          <Kbd>{keyLabel}</Kbd>
                         </Fragment>
                       ))}
                     </KbdGroup>

@@ -53,9 +53,9 @@ export function AppShell({ bundle, children }: AppShellProps) {
   }, [])
 
   useEffect(() => {
-    applyHandbookAccent(bundle.handbook.accent, bundle.handbook.accent2)
+    applyHandbookAccent(bundle.handbook.accent)
     return () => resetHandbookAccent()
-  }, [bundle.handbook.accent, bundle.handbook.accent2])
+  }, [bundle.handbook.accent])
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" })

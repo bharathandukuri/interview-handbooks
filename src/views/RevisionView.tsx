@@ -40,7 +40,7 @@ export function RevisionView({ bundle }: RevisionViewProps) {
     <div className="mx-auto max-w-4xl space-y-8">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border/70 pb-5">
         <div className="space-y-1">
-          <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
+          <h1 className="font-heading text-[length:var(--text-page-title)] font-semibold tracking-tight">
             {handbook.name} Cheatsheet
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -55,21 +55,17 @@ export function RevisionView({ bundle }: RevisionViewProps) {
         >
           <Button
             type="button"
-            variant="outline"
+            variant={mostAskedOnly ? "secondary" : "outline"}
             size="sm"
             aria-pressed={mostAskedOnly}
             onClick={() => setMostAskedOnly((prev) => !prev)}
             className={cn(
               "gap-1.5 text-xs",
-              mostAskedOnly &&
-                "border-[color-mix(in_srgb,var(--accent-2)_45%,transparent)] bg-[color-mix(in_srgb,var(--accent-2)_14%,transparent)] text-foreground"
+              mostAskedOnly && "border-transparent bg-muted text-foreground"
             )}
           >
             <Flame
-              className={cn(
-                "size-3.5",
-                mostAskedOnly ? "text-[var(--medium)]" : "text-muted-foreground"
-              )}
+              className="size-3.5 text-muted-foreground"
               aria-hidden="true"
             />
             <span>Most asked only</span>
@@ -89,7 +85,7 @@ export function RevisionView({ bundle }: RevisionViewProps) {
       </header>
 
       {chapterGroups.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border p-8 text-center">
+        <div className="rounded-md border border-dashed border-border p-8 text-center">
           <p className="text-sm font-medium text-foreground">
             No revision notes match this filter.
           </p>
@@ -117,12 +113,12 @@ export function RevisionView({ bundle }: RevisionViewProps) {
                 <ChapterIcon
                   icon={chapter.icon}
                   emoji={chapter.emoji}
-                  className="size-4 text-brand"
+                  className="size-4 text-muted-foreground"
                 />
                 <span>{chapter.title}</span>
               </h2>
 
-              <ul className="divide-y divide-border/80 rounded-xl border border-border bg-surface">
+              <ul className="divide-y divide-border/80 rounded-md border border-border">
                 {articles.map((article) => (
                   <li
                     key={article.id}
@@ -133,7 +129,7 @@ export function RevisionView({ bundle }: RevisionViewProps) {
                       <Link
                         to="/$hb/a/$articleId"
                         params={{ hb: handbook.id, articleId: article.id }}
-                        className="font-heading font-semibold text-foreground hover:text-brand"
+                        className="font-heading font-semibold text-foreground hover:underline"
                       >
                         <InlineCodeTitle text={article.title} />
                       </Link>

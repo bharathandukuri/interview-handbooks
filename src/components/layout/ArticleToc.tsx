@@ -142,7 +142,7 @@ export function ArticleToc({
         >
           <span className="inline-flex min-w-0 items-center gap-2">
             <ListTree
-              className="size-3.5 shrink-0 text-brand"
+              className="size-3.5 shrink-0 text-muted-foreground"
               aria-hidden="true"
             />
             <span className="text-foreground">On this page</span>

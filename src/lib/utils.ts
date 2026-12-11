@@ -60,22 +60,17 @@ export function getContrastRatio(
 }
 
 export const DEFAULT_ACCENT = "#4a90e2"
-export const DEFAULT_ACCENT_2 = "#ffd43b"
 
 /**
  * Applies per-handbook accent CSS variables to document root while keeping
  * --accent-fg compliant with WCAG AA text contrast.
  */
-export function applyHandbookAccent(
-  accent = DEFAULT_ACCENT,
-  accent2 = DEFAULT_ACCENT_2
-): void {
+export function applyHandbookAccent(accent = DEFAULT_ACCENT): void {
   const root = document.documentElement
   root.style.setProperty("--accent", accent)
-  root.style.setProperty("--accent-2", accent2)
   root.style.setProperty("--accent-fg", getContrastForeground(accent))
 }
 
 export function resetHandbookAccent(): void {
-  applyHandbookAccent(DEFAULT_ACCENT, DEFAULT_ACCENT_2)
+  applyHandbookAccent(DEFAULT_ACCENT)
 }
